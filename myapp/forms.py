@@ -3912,8 +3912,8 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     make_counts[make] = count
             
-            # Format choices with counts
-            choices = [(make, f"{make} ({make_counts[make]})") for make in all_makes if make in make_counts]
+            # Format choices without counts
+            choices = [(make, make) for make in all_makes if make in make_counts]
             return [('', 'Any')] + choices
         except Exception:
             # Fallback to original behavior if there's an error
@@ -3956,8 +3956,8 @@ class CarSearchForm(forms.Form):
                     if count > 0:
                         model_counts[model] = count
             
-            # Format choices with counts
-            choices = [(model, f"{model} ({model_counts[model]})") for model in sorted(models) if model in model_counts]
+            # Format choices without counts
+            choices = [(model, model) for model in sorted(models) if model in model_counts]
             return [('', 'Any')] + choices
         except Exception:
             # Fallback to original behavior if there's an error
@@ -3998,8 +3998,8 @@ class CarSearchForm(forms.Form):
                     if count > 0:
                         variant_counts[variant] = count
             
-            # Format choices with counts
-            choices = [(variant, f"{variant} ({variant_counts[variant]})") for variant in variants if variant in variant_counts]
+            # Format choices without counts
+            choices = [(variant, variant) for variant in variants if variant in variant_counts]
             return [('', 'Any')] + choices
         except Exception:
             # Fallback to original behavior if there's an error
@@ -4392,7 +4392,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     fuel_type_counts[fuel_type] = (label, count)
             
-            choices = [(fuel_type, f"{label} ({count})") for fuel_type, (label, count) in fuel_type_counts.items()]
+            choices = [(fuel_type, label) for fuel_type, (label, count) in fuel_type_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Fuel Types --')] + list(Car.FUEL_CHOICES)
@@ -4412,7 +4412,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     transmission_counts[transmission] = (label, count)
             
-            choices = [(transmission, f"{label} ({count})") for transmission, (label, count) in transmission_counts.items()]
+            choices = [(transmission, label) for transmission, (label, count) in transmission_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Transmissions --')] + list(Car.TRANSMISSION_CHOICES)
@@ -4432,7 +4432,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     condition_counts[condition] = (label, count)
             
-            choices = [(condition, f"{label} ({count})") for condition, (label, count) in condition_counts.items()]
+            choices = [(condition, label) for condition, (label, count) in condition_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Conditions --')] + list(Car.CONDITION_CHOICES)
@@ -4488,7 +4488,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     body_type_counts[body_type] = (label, count)
             
-            choices = [(body_type, f"{label} ({count})") for body_type, (label, count) in body_type_counts.items()]
+            choices = [(body_type, label) for body_type, (label, count) in body_type_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Body Types --')] + list(Car.BODY_TYPE_CHOICES)
@@ -4508,7 +4508,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     doors_counts[doors] = (label, count)
             
-            choices = [(doors, f"{label} ({count})") for doors, (label, count) in doors_counts.items()]
+            choices = [(doors, label) for doors, (label, count) in doors_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Doors --')] + list(Car.DOORS_CHOICES)
@@ -4535,7 +4535,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     seats_counts[seats] = (label, count)
             
-            choices = [(seats, f"{label} ({count})") for seats, (label, count) in seats_counts.items()]
+            choices = [(seats, label) for seats, (label, count) in seats_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Seats --')] + [
@@ -4754,7 +4754,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     interior_color_counts[color[0]] = (color[1], count)
             
-            choices = [(color, f"{label} ({count})") for color, (label, count) in interior_color_counts.items()]
+            choices = [(color, label) for color, (label, count) in interior_color_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             INTERIOR_COLOR_CHOICES = sorted([
@@ -4834,7 +4834,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     seat_material_counts[material[0]] = (material[1], count)
             
-            choices = [(material, f"{label} ({count})") for material, (label, count) in seat_material_counts.items()]
+            choices = [(material, label) for material, (label, count) in seat_material_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             SEAT_MATERIAL_CHOICES = sorted([
@@ -4889,7 +4889,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     interior_trim_counts[trim[0]] = (trim[1], count)
             
-            choices = [(trim, f"{label} ({count})") for trim, (label, count) in interior_trim_counts.items()]
+            choices = [(trim, label) for trim, (label, count) in interior_trim_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             INTERIOR_TRIM_CHOICES = sorted([
@@ -4932,7 +4932,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     keys_counts[keys] = (label, count)
             
-            choices = [(keys, f"{label} ({count})") for keys, (label, count) in keys_counts.items()]
+            choices = [(keys, label) for keys, (label, count) in keys_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', 'Any')] + [
@@ -4957,7 +4957,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     owners_counts[owners] = (label, count)
             
-            choices = [(owners, f"{label} ({count})") for owners, (label, count) in owners_counts.items()]
+            choices = [(owners, label) for owners, (label, count) in owners_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', 'Any')] + list(Car.OWNERS_CHOICES)
@@ -4977,7 +4977,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     fuel_economy_source_counts[source] = (label, count)
             
-            choices = [(source, f"{label} ({count})") for source, (label, count) in fuel_economy_source_counts.items()]
+            choices = [(source, label) for source, (label, count) in fuel_economy_source_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', 'Any')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES)
@@ -4998,7 +4998,7 @@ class CarSearchForm(forms.Form):
                     if count > 0:
                         fuel_economy_counts[economy] = (label, count)
             
-            choices = [(economy, f"{label} ({count})") for economy, (label, count) in fuel_economy_counts.items()]
+            choices = [(economy, label) for economy, (label, count) in fuel_economy_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', 'Any')] + list(Car.FUEL_ECONOMY_CHOICES)
@@ -5018,7 +5018,7 @@ class CarSearchForm(forms.Form):
                 if count > 0:
                     value_source_counts[source] = (label, count)
             
-            choices = [(source, f"{label} ({count})") for source, (label, count) in value_source_counts.items()]
+            choices = [(source, label) for source, (label, count) in value_source_counts.items()]
             return [('', 'Any')] + choices
         except Exception:
             return [('', 'Any')] + list(Car.VALUE_SOURCE_CHOICES)
@@ -5059,7 +5059,7 @@ class CarSearchForm(forms.Form):
             
             choices = []
             for (price_min, price_max), (label, count) in sorted(range_counts.items()):
-                choices.append((f"{price_min}-{price_max if price_max else ''}", f"{label} ({count})"))
+                choices.append((f"{price_min}-{price_max if price_max else ''}", label))
             
             return [('', 'Any')] + choices
         except Exception:
@@ -5100,7 +5100,7 @@ class CarSearchForm(forms.Form):
             
             choices = []
             for (mileage_min, mileage_max), (label, count) in sorted(range_counts.items()):
-                choices.append((f"{mileage_min}-{mileage_max if mileage_max else ''}", f"{label} ({count})"))
+                choices.append((f"{mileage_min}-{mileage_max if mileage_max else ''}", label))
             
             return [('', 'Any')] + choices
         except Exception:
@@ -5150,7 +5150,7 @@ class CarSearchForm(forms.Form):
             
             choices = []
             for (year_min, year_max), (label, count) in sorted(range_counts.items(), key=lambda x: -x[0][0]):
-                choices.append((f"{year_min}-{year_max}", f"{label} ({count})"))
+                choices.append((f"{year_min}-{year_max}", label))
             
             return [('', 'Any')] + choices
         except Exception:
