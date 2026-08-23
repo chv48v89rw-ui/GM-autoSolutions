@@ -4188,6 +4188,22 @@ class CarSearchForm(forms.Form):
             self.fields['value_source'].choices = self.get_value_source_choices(filters)
         except Exception:
             pass  # Method handles its own fallback
+        
+        # Initialize range filter choices
+        try:
+            self.fields['price_range'].choices = self.get_price_range_choices(filters)
+        except Exception:
+            self.fields['price_range'].choices = [('', 'Any')]
+        
+        try:
+            self.fields['mileage_range'].choices = self.get_mileage_range_choices(filters)
+        except Exception:
+            self.fields['mileage_range'].choices = [('', 'Any')]
+        
+        try:
+            self.fields['year_range'].choices = self.get_year_range_choices(filters)
+        except Exception:
+            self.fields['year_range'].choices = [('', 'Any')]
  
     current_year = timezone.now().year
  
@@ -4377,7 +4393,7 @@ class CarSearchForm(forms.Form):
                     fuel_type_counts[fuel_type] = (label, count)
             
             choices = [(fuel_type, f"{label} ({count})") for fuel_type, (label, count) in fuel_type_counts.items()]
-            return [('', '-- All Fuel Types --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Fuel Types --')] + list(Car.FUEL_CHOICES)
 
@@ -4397,7 +4413,7 @@ class CarSearchForm(forms.Form):
                     transmission_counts[transmission] = (label, count)
             
             choices = [(transmission, f"{label} ({count})") for transmission, (label, count) in transmission_counts.items()]
-            return [('', '-- All Transmissions --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Transmissions --')] + list(Car.TRANSMISSION_CHOICES)
 
@@ -4417,7 +4433,7 @@ class CarSearchForm(forms.Form):
                     condition_counts[condition] = (label, count)
             
             choices = [(condition, f"{label} ({count})") for condition, (label, count) in condition_counts.items()]
-            return [('', '-- All Conditions --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Conditions --')] + list(Car.CONDITION_CHOICES)
 
@@ -4473,7 +4489,7 @@ class CarSearchForm(forms.Form):
                     body_type_counts[body_type] = (label, count)
             
             choices = [(body_type, f"{label} ({count})") for body_type, (label, count) in body_type_counts.items()]
-            return [('', '-- All Body Types --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Body Types --')] + list(Car.BODY_TYPE_CHOICES)
 
@@ -4493,7 +4509,7 @@ class CarSearchForm(forms.Form):
                     doors_counts[doors] = (label, count)
             
             choices = [(doors, f"{label} ({count})") for doors, (label, count) in doors_counts.items()]
-            return [('', '-- All Doors --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Doors --')] + list(Car.DOORS_CHOICES)
 
@@ -4520,7 +4536,7 @@ class CarSearchForm(forms.Form):
                     seats_counts[seats] = (label, count)
             
             choices = [(seats, f"{label} ({count})") for seats, (label, count) in seats_counts.items()]
-            return [('', '-- All Seats --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
             return [('', '-- All Seats --')] + [
                 ('2', '2 Seats'),
@@ -4678,7 +4694,7 @@ class CarSearchForm(forms.Form):
                 ('Yellow', 'Yellow'),
             ])
             EXTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in EXTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            return [('', '-- All Exterior Colors --')] + EXTERIOR_COLOR_CHOICES
+            return [('', 'Any')] + EXTERIOR_COLOR_CHOICES
 
     @staticmethod
     def get_interior_color_choices(filters=None):
@@ -4739,7 +4755,7 @@ class CarSearchForm(forms.Form):
                     interior_color_counts[color[0]] = (color[1], count)
             
             choices = [(color, f"{label} ({count})") for color, (label, count) in interior_color_counts.items()]
-            return [('', '-- All Interior Colors --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
             INTERIOR_COLOR_CHOICES = sorted([
                 ('Anthracite', 'Anthracite'),
@@ -4783,7 +4799,7 @@ class CarSearchForm(forms.Form):
                 ('White / Black', 'White / Black'),
             ])
             INTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            return [('', '-- All Interior Colors --')] + INTERIOR_COLOR_CHOICES
+            return [('', 'Any')] + INTERIOR_COLOR_CHOICES
 
     @staticmethod
     def get_seat_material_choices(filters=None):
@@ -4819,7 +4835,7 @@ class CarSearchForm(forms.Form):
                     seat_material_counts[material[0]] = (material[1], count)
             
             choices = [(material, f"{label} ({count})") for material, (label, count) in seat_material_counts.items()]
-            return [('', '-- All Seat Materials --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
             SEAT_MATERIAL_CHOICES = sorted([
                 ('Alcantara', 'Alcantara'),
@@ -4838,7 +4854,7 @@ class CarSearchForm(forms.Form):
                 ('Vinyl', 'Vinyl'),
             ])
             SEAT_MATERIAL_CHOICES = [('Other', 'Other')] + [choice for choice in SEAT_MATERIAL_CHOICES if choice[0] != 'Other']
-            return [('', '-- All Seat Materials --')] + SEAT_MATERIAL_CHOICES
+            return [('', 'Any')] + SEAT_MATERIAL_CHOICES
 
     @staticmethod
     def get_interior_trim_choices(filters=None):
@@ -4874,7 +4890,7 @@ class CarSearchForm(forms.Form):
                     interior_trim_counts[trim[0]] = (trim[1], count)
             
             choices = [(trim, f"{label} ({count})") for trim, (label, count) in interior_trim_counts.items()]
-            return [('', '-- All Interior Trims --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
             INTERIOR_TRIM_CHOICES = sorted([
                 ('Aluminum', 'Aluminum'),
@@ -4893,7 +4909,7 @@ class CarSearchForm(forms.Form):
                 ('Wood Trim', 'Wood Trim'),
             ])
             INTERIOR_TRIM_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_TRIM_CHOICES if choice[0] != 'Other']
-            return [('', '-- All Interior Trims --')] + INTERIOR_TRIM_CHOICES
+            return [('', 'Any')] + INTERIOR_TRIM_CHOICES
 
     @staticmethod
     def get_number_of_keys_choices(filters=None):
@@ -4917,9 +4933,9 @@ class CarSearchForm(forms.Form):
                     keys_counts[keys] = (label, count)
             
             choices = [(keys, f"{label} ({count})") for keys, (label, count) in keys_counts.items()]
-            return [('', '-- All Keys --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
-            return [('', '-- All Keys --')] + [
+            return [('', 'Any')] + [
                 ('1', '1 Key'),
                 ('2', '2 Keys'),
                 ('3', '3 Keys'),
@@ -4942,9 +4958,9 @@ class CarSearchForm(forms.Form):
                     owners_counts[owners] = (label, count)
             
             choices = [(owners, f"{label} ({count})") for owners, (label, count) in owners_counts.items()]
-            return [('', '-- All Owners --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
-            return [('', '-- All Owners --')] + list(Car.OWNERS_CHOICES)
+            return [('', 'Any')] + list(Car.OWNERS_CHOICES)
 
     @staticmethod
     def get_fuel_economy_source_choices(filters=None):
@@ -4962,9 +4978,9 @@ class CarSearchForm(forms.Form):
                     fuel_economy_source_counts[source] = (label, count)
             
             choices = [(source, f"{label} ({count})") for source, (label, count) in fuel_economy_source_counts.items()]
-            return [('', '-- All Fuel Economy Sources --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
-            return [('', '-- All Fuel Economy Sources --')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES)
+            return [('', 'Any')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES)
 
     @staticmethod
     def get_fuel_economy_combined_choices(filters=None):
@@ -4983,9 +4999,9 @@ class CarSearchForm(forms.Form):
                         fuel_economy_counts[economy] = (label, count)
             
             choices = [(economy, f"{label} ({count})") for economy, (label, count) in fuel_economy_counts.items()]
-            return [('', '-- All Fuel Economy --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
-            return [('', '-- All Fuel Economy --')] + list(Car.FUEL_ECONOMY_CHOICES)
+            return [('', 'Any')] + list(Car.FUEL_ECONOMY_CHOICES)
 
     @staticmethod
     def get_value_source_choices(filters=None):
@@ -5003,9 +5019,142 @@ class CarSearchForm(forms.Form):
                     value_source_counts[source] = (label, count)
             
             choices = [(source, f"{label} ({count})") for source, (label, count) in value_source_counts.items()]
-            return [('', '-- All Value Sources --')] + choices
+            return [('', 'Any')] + choices
         except Exception:
-            return [('', '-- All Value Sources --')] + list(Car.VALUE_SOURCE_CHOICES)
+            return [('', 'Any')] + list(Car.VALUE_SOURCE_CHOICES)
+
+    @staticmethod
+    def get_price_range_choices(filters=None):
+        """Generate price range choices with counts like AutoTrader"""
+        try:
+            from .models import Car
+            queryset = Car.objects.filter(is_approved=True, is_sold=False)
+            if filters:
+                filters_without_price = {k: v for k, v in filters.items() if k not in ['price_from', 'price_to']}
+                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_price)
+            
+            # Define price ranges (in KES)
+            price_ranges = [
+                (5000000, 7500000),
+                (7500000, 10000000),
+                (10000000, 15000000),
+                (15000000, 20000000),
+                (20000000, 30000000),
+                (30000000, 40000000),
+                (40000000, 50000000),
+                (50000000, 65000000),
+            ]
+            
+            range_counts = {}
+            for price_min, price_max in price_ranges:
+                count = queryset.filter(price__gte=price_min, price__lt=price_max).count()
+                if count > 0:
+                    label = f"{price_min:,} - {price_max:,}"
+                    range_counts[(price_min, price_max)] = (label, count)
+            
+            # Add cars above 65M
+            count_above = queryset.filter(price__gte=65000000).count()
+            if count_above > 0:
+                range_counts[(65000000, None)] = ("65,000,000+", count_above)
+            
+            choices = []
+            for (price_min, price_max), (label, count) in sorted(range_counts.items()):
+                choices.append((f"{price_min}-{price_max if price_max else ''}", f"{label} ({count})"))
+            
+            return [('', 'Any')] + choices
+        except Exception:
+            return [('', 'Any')]
+
+    @staticmethod
+    def get_mileage_range_choices(filters=None):
+        """Generate mileage range choices with counts like AutoTrader"""
+        try:
+            from .models import Car
+            queryset = Car.objects.filter(is_approved=True, is_sold=False)
+            if filters:
+                filters_without_mileage = {k: v for k, v in filters.items() if k not in ['mileage_from', 'mileage_to']}
+                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_mileage)
+            
+            # Define mileage ranges (in km)
+            mileage_ranges = [
+                (0, 20000),
+                (20000, 50000),
+                (50000, 80000),
+                (80000, 100000),
+                (100000, 150000),
+                (150000, 200000),
+                (200000, 300000),
+            ]
+            
+            range_counts = {}
+            for mileage_min, mileage_max in mileage_ranges:
+                count = queryset.filter(mileage__gte=mileage_min, mileage__lt=mileage_max).count()
+                if count > 0:
+                    label = f"{mileage_min:,} - {mileage_max:,} km"
+                    range_counts[(mileage_min, mileage_max)] = (label, count)
+            
+            # Add cars above 300k km
+            count_above = queryset.filter(mileage__gte=300000).count()
+            if count_above > 0:
+                range_counts[(300000, None)] = ("300,000+ km", count_above)
+            
+            choices = []
+            for (mileage_min, mileage_max), (label, count) in sorted(range_counts.items()):
+                choices.append((f"{mileage_min}-{mileage_max if mileage_max else ''}", f"{label} ({count})"))
+            
+            return [('', 'Any')] + choices
+        except Exception:
+            return [('', 'Any')]
+
+    @staticmethod
+    def get_year_range_choices(filters=None):
+        """Generate year range choices with counts like AutoTrader"""
+        try:
+            from .models import Car
+            queryset = Car.objects.filter(is_approved=True, is_sold=False)
+            if filters:
+                filters_without_year = {k: v for k, v in filters.items() if k not in ['year_from', 'year_to']}
+                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_year)
+            
+            current_year = timezone.now().year
+            
+            # Define year ranges
+            year_ranges = [
+                (current_year, current_year),
+                (current_year - 1, current_year - 1),
+                (current_year - 2, current_year - 2),
+                (current_year - 3, current_year - 3),
+                (current_year - 4, current_year - 5),
+                (current_year - 6, current_year - 8),
+                (current_year - 9, current_year - 12),
+                (current_year - 13, current_year - 20),
+            ]
+            
+            range_counts = {}
+            for year_min, year_max in year_ranges:
+                if year_min == year_max:
+                    count = queryset.filter(year=year_min).count()
+                    if count > 0:
+                        label = f"{year_min}"
+                        range_counts[(year_min, year_max)] = (label, count)
+                else:
+                    count = queryset.filter(year__gte=year_min, year__lte=year_max).count()
+                    if count > 0:
+                        label = f"{year_min} - {year_max}"
+                        range_counts[(year_min, year_max)] = (label, count)
+            
+            # Add cars older than 20 years
+            count_older = queryset.filter(year__lt=current_year - 20).count()
+            if count_older > 0:
+                range_counts[(0, current_year - 21)] = (f"Older than {current_year - 20}", count_older)
+            
+            choices = []
+            for (year_min, year_max), (label, count) in sorted(range_counts.items(), key=lambda x: -x[0][0]):
+                choices.append((f"{year_min}-{year_max}", f"{label} ({count})"))
+            
+            return [('', 'Any')] + choices
+        except Exception:
+            return [('', 'Any')]
 
     body_type = forms.ChoiceField(
         required=False,
@@ -5024,7 +5173,25 @@ class CarSearchForm(forms.Form):
         choices=[],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
- 
+
+    price_range = forms.ChoiceField(
+        required=False,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
+    mileage_range = forms.ChoiceField(
+        required=False,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
+    year_range = forms.ChoiceField(
+        required=False,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
     EXTERIOR_COLOR_CHOICES = sorted([
         ('Arctic White', 'Arctic White'),
         ('Black', 'Black'),

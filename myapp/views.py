@@ -204,6 +204,43 @@ def apply_car_filters(cars, form):
     if not form.is_valid():
         return cars
 
+    # Handle range filters (AutoTrader-style)
+    if form.cleaned_data.get('price_range'):
+        price_range = form.cleaned_data['price_range']
+        if '-' in price_range:
+            parts = price_range.split('-')
+            if len(parts) == 2:
+                price_min = parts[0].strip()
+                price_max = parts[1].strip()
+                if price_min:
+                    form.cleaned_data['price_from'] = int(price_min)
+                if price_max:
+                    form.cleaned_data['price_to'] = int(price_max)
+    
+    if form.cleaned_data.get('mileage_range'):
+        mileage_range = form.cleaned_data['mileage_range']
+        if '-' in mileage_range:
+            parts = mileage_range.split('-')
+            if len(parts) == 2:
+                mileage_min = parts[0].strip()
+                mileage_max = parts[1].strip()
+                if mileage_min:
+                    form.cleaned_data['mileage_from'] = int(mileage_min)
+                if mileage_max:
+                    form.cleaned_data['mileage_to'] = int(mileage_max)
+    
+    if form.cleaned_data.get('year_range'):
+        year_range = form.cleaned_data['year_range']
+        if '-' in year_range:
+            parts = year_range.split('-')
+            if len(parts) == 2:
+                year_min = parts[0].strip()
+                year_max = parts[1].strip()
+                if year_min:
+                    form.cleaned_data['year_from'] = int(year_min)
+                if year_max:
+                    form.cleaned_data['year_to'] = int(year_max)
+
     if form.cleaned_data.get('make'):
         cars = cars.filter(make__icontains=form.cleaned_data['make'])
     if form.cleaned_data.get('model'):
@@ -2566,6 +2603,9 @@ def get_filter_choices(request):
                 'mileage_to': request.POST.get('mileage_to'),
                 'engine_size_from': request.POST.get('engine_size_from'),
                 'engine_size_to': request.POST.get('engine_size_to'),
+                'price_range': request.POST.get('price_range'),
+                'mileage_range': request.POST.get('mileage_range'),
+                'year_range': request.POST.get('year_range'),
             }
             
             # Remove None/empty values
@@ -2618,6 +2658,12 @@ def get_filter_choices(request):
                 choices = CarSearchForm.get_fuel_economy_combined_choices(filters)
             elif field == 'value_source':
                 choices = CarSearchForm.get_value_source_choices(filters)
+            elif field == 'price_range':
+                choices = CarSearchForm.get_price_range_choices(filters)
+            elif field == 'mileage_range':
+                choices = CarSearchForm.get_mileage_range_choices(filters)
+            elif field == 'year_range':
+                choices = CarSearchForm.get_year_range_choices(filters)
             else:
                 return JsonResponse({'error': 'Invalid field'}, status=400)
             

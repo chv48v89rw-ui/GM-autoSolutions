@@ -43,7 +43,7 @@
         <!-- Search Section -->
         <div class="row justify-content-center mt-5">
             <div class="col-lg-10">
-                <form method="get" action="/cars/" class="card p-4" style="background-color: rgba(255,255,255,0.95);">
+                <form method="get" action="/cars/" class="card p-4" style="background-color: rgba(255,255,255,0.95);" id="homeSearchForm">
                     <h5 class="text-dark mb-4">Search for Your Perfect Premium Car</h5>
                     <div class="row g-3 align-items-end">
                         <div class="col-6 col-sm-6 col-md-2">
@@ -79,10 +79,16 @@
                     <div class="collapse mt-3" id="homeFiltersCollapse">
                         <div class="row g-3">
                             <div class="col-6 col-sm-6 col-md-3">
+                                {{ form.price_range }}
+                            </div>
+                            <div class="col-6 col-sm-6 col-md-3">
                                 {{ form.price_from }}
                             </div>
                             <div class="col-6 col-sm-6 col-md-3">
                                 {{ form.price_to }}
+                            </div>
+                            <div class="col-6 col-sm-6 col-md-3">
+                                {{ form.mileage_range }}
                             </div>
                             <div class="col-6 col-sm-6 col-md-3">
                                 {{ form.mileage_from }}
@@ -458,4 +464,123 @@
         </a>
     </div>
 </section>
+
+<script>
+function updateFilterChoices(changedField) {
+    const form = document.getElementById('homeSearchForm');
+    if (!form) return;
+    
+    const formData = new FormData(form);
+    formData.append('field', changedField);
+    
+    fetch('/api/filter-choices/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.choices) {
+            // Update only the changed field with new choices
+            const select = form.querySelector(`[name=${changedField}]`);
+            if (select) {
+                const currentValue = select.value;
+                select.innerHTML = '';
+                data.choices.forEach(choice => {
+                    const option = document.createElement('option');
+                    option.value = choice[0];
+                    option.textContent = choice[1];
+                    select.appendChild(option);
+                });
+                select.value = currentValue;
+            }
+            
+            // Handle dependent fields
+            if (changedField === 'make') {
+                // Reset model and variant when make changes
+                const modelSelect = form.querySelector('[name=model]');
+                const variantSelect = form.querySelector('[name=variant]');
+                if (modelSelect) {
+                    modelSelect.value = '';
+                    updateFilterChoices('model');
+                }
+                if (variantSelect) {
+                    variantSelect.value = '';
+                    variantSelect.innerHTML = '<option value="">Any</option>';
+                }
+                // Update other dependent filters (seats, colors, etc.)
+                updateDependentFilters(['seats', 'exterior_color', 'interior_color']);
+            } else if (changedField === 'model') {
+                // Reset variant when model changes
+                const variantSelect = form.querySelector('[name=variant]');
+                if (variantSelect) {
+                    variantSelect.value = '';
+                    updateFilterChoices('variant');
+                }
+                // Update other dependent filters
+                updateDependentFilters(['seats', 'exterior_color', 'interior_color']);
+            } else if (changedField === 'variant') {
+                // Update other dependent filters
+                updateDependentFilters(['seats', 'exterior_color', 'interior_color']);
+            }
+        }
+    })
+    .catch(error => console.error('Error updating filter choices:', error));
+}
+
+function updateDependentFilters(fields) {
+    const form = document.getElementById('homeSearchForm');
+    if (!form) return;
+    
+    fields.forEach(field => {
+        const select = form.querySelector(`[name=${field}]`);
+        if (select) {
+            const formData = new FormData(form);
+            formData.append('field', field);
+            
+            fetch('/api/filter-choices/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.choices) {
+                    const currentValue = select.value;
+                    select.innerHTML = '';
+                    data.choices.forEach(choice => {
+                        const option = document.createElement('option');
+                        option.value = choice[0];
+                        option.textContent = choice[1];
+                        select.appendChild(option);
+                    });
+                    select.value = currentValue;
+                }
+            })
+            .catch(error => console.error(`Error updating ${field}:`, error));
+        }
+    });
+}
+
+// Add event listeners to all filter fields
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('homeSearchForm');
+    if (!form) return;
+    
+    const filterFields = ['make', 'model', 'variant', 'fuel_type', 'transmission', 'condition', 'body_type', 'doors', 'seats', 'exterior_color', 'interior_color', 'seat_material', 'interior_trim', 'number_of_keys', 'previous_owners', 'fuel_economy_source', 'fuel_economy_combined', 'value_source', 'year_from', 'year_to', 'price_from', 'price_to', 'mileage_from', 'mileage_to', 'engine_size_from', 'engine_size_to', 'price_range', 'mileage_range', 'year_range'];
+    
+    filterFields.forEach(field => {
+        const select = form.querySelector(`[name=${field}]`);
+        if (select) {
+            select.addEventListener('change', function() {
+                updateFilterChoices(field);
+            });
+        }
+    });
+});
+</script>
 {% endblock %}
