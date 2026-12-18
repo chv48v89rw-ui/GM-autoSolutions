@@ -13,7 +13,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
-from django.db.models import Q, Avg, Exists, OuterRef, FloatField, Count, Sum
+from django.db.models import Q, Avg, Exists, OuterRef, FloatField, Count, Sum, Min, Max
 from django.db.models.functions import Cast
 from django.views.decorators.http import require_http_methods
 from django.http import Http404, JsonResponse
@@ -49,23 +49,23 @@ def apply_car_filters(cars, form):
         return cars
 
     if form.cleaned_data.get('make'):
-        cars = cars.filter(make__icontains=form.cleaned_data['make'])
+        cars = cars.filter(make__iexact=form.cleaned_data['make'])
     if form.cleaned_data.get('model'):
-        cars = cars.filter(model__icontains=form.cleaned_data['model'])
+        cars = cars.filter(model__iexact=form.cleaned_data['model'])
     if form.cleaned_data.get('variant'):
-        cars = cars.filter(variant__icontains=form.cleaned_data['variant'])
+        cars = cars.filter(variant__iexact=form.cleaned_data['variant'])
     if form.cleaned_data.get('year_from'):
-        cars = cars.filter(year__gte=form.cleaned_data['year_from'])
+        cars = cars.filter(year__gte=int(form.cleaned_data['year_from']))
     if form.cleaned_data.get('year_to'):
-        cars = cars.filter(year__lte=form.cleaned_data['year_to'])
+        cars = cars.filter(year__lte=int(form.cleaned_data['year_to']))
     if form.cleaned_data.get('price_from'):
-        cars = cars.filter(price__gte=form.cleaned_data['price_from'])
+        cars = cars.filter(price__gte=float(form.cleaned_data['price_from']))
     if form.cleaned_data.get('price_to'):
-        cars = cars.filter(price__lte=form.cleaned_data['price_to'])
+        cars = cars.filter(price__lte=float(form.cleaned_data['price_to']))
     if form.cleaned_data.get('mileage_from'):
-        cars = cars.filter(mileage__gte=form.cleaned_data['mileage_from'])
+        cars = cars.filter(mileage__gte=float(form.cleaned_data['mileage_from']))
     if form.cleaned_data.get('mileage_to'):
-        cars = cars.filter(mileage__lte=form.cleaned_data['mileage_to'])
+        cars = cars.filter(mileage__lte=float(form.cleaned_data['mileage_to']))
     if form.cleaned_data.get('fuel_type'):
         cars = cars.filter(fuel_type=form.cleaned_data['fuel_type'])
     if form.cleaned_data.get('transmission'):
@@ -75,8 +75,10 @@ def apply_car_filters(cars, form):
 
     if form.cleaned_data.get('engine_size_from') or form.cleaned_data.get('engine_size_to'):
         cars = cars.annotate(engine_size_value=Cast('engine_size', output_field=FloatField()))
+        
         if form.cleaned_data.get('engine_size_from'):
             cars = cars.filter(engine_size_value__gte=float(form.cleaned_data['engine_size_from']))
+                
         if form.cleaned_data.get('engine_size_to'):
             cars = cars.filter(engine_size_value__lte=float(form.cleaned_data['engine_size_to']))
 
@@ -98,16 +100,14 @@ def apply_car_filters(cars, form):
     if form.cleaned_data.get('interior_trim'):
         cars = cars.filter(interior_trim=form.cleaned_data['interior_trim'])
 
-    if form.cleaned_data.get('color'):
-        cars = cars.filter(color__icontains=form.cleaned_data['color'])
+    if form.cleaned_data.get('exterior_color'):
+        cars = cars.filter(exterior_color__iexact=form.cleaned_data['exterior_color'])
+
+    if form.cleaned_data.get('interior_color'):
+        cars = cars.filter(interior_color__iexact=form.cleaned_data['interior_color'])
 
     if form.cleaned_data.get('features'):
-        feature_terms = [feature.strip() for feature in form.cleaned_data['features'].split(',') if feature.strip()]
-        if feature_terms:
-            feature_query = Q()
-            for feature in feature_terms:
-                feature_query |= Q(features__icontains=feature)
-            cars = cars.filter(feature_query)
+        cars = cars.filter(features__icontains=form.cleaned_data['features'])
 
     if form.cleaned_data.get('number_of_keys'):
         cars = cars.filter(number_of_keys=form.cleaned_data['number_of_keys'])
@@ -117,12 +117,22 @@ def apply_car_filters(cars, form):
 
     if form.cleaned_data.get('fuel_economy_from') or form.cleaned_data.get('fuel_economy_to'):
         cars = cars.annotate(fuel_economy_value=Cast('fuel_economy_combined', output_field=FloatField()))
+        
         if form.cleaned_data.get('fuel_economy_from'):
             cars = cars.filter(fuel_economy_value__gte=float(form.cleaned_data['fuel_economy_from']))
+                
         if form.cleaned_data.get('fuel_economy_to'):
             cars = cars.filter(fuel_economy_value__lte=float(form.cleaned_data['fuel_economy_to']))
 
+    if form.cleaned_data.get('fuel_economy_combined'):
+        cars = cars.filter(fuel_economy_combined=form.cleaned_data['fuel_economy_combined'])
+
+    if form.cleaned_data.get('value_source'):
+        cars = cars.filter(value_source=form.cleaned_data['value_source'])
+
     return cars
+
+
 
 
 def home(request):
@@ -620,9 +630,11 @@ def add_car(request):
 
         form = CarForm(post_data, request.FILES)
         images = request.FILES.getlist('images')
+        
         if form.is_valid():
             if len(images) > 15:
                 form.add_error(None, 'You can upload up to 15 images only.')
+                messages.error(request, 'You can upload up to 15 images only.')
             else:
                 car = form.save(commit=False)
                 car.dealership = dealership
@@ -634,6 +646,12 @@ def add_car(request):
 
                 messages.success(request, 'Car added successfully!')
                 return redirect('dealership_dashboard')
+        else:
+            # Form validation failed - show errors
+            messages.error(request, 'Please fill in all required car specifications.')
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f'{field}: {error}')
     else:
         form = CarForm()
     
@@ -654,10 +672,13 @@ def edit_car(request, car_id):
     if request.method == 'POST':
         form = CarForm(request.POST, request.FILES, instance=car)
         images = request.FILES.getlist('images')
+        
         if form.is_valid():
             if len(images) > 15:
                 form.add_error('images', 'You can upload up to 15 images only.')
+                messages.error(request, 'You can upload up to 15 images only.')
             else:
+<<<<<<< HEAD
                 updated_car = form.save(commit=False)
                 updated_car.is_approved = True
                 updated_car.save()
@@ -665,6 +686,37 @@ def edit_car(request, car_id):
                     CarImage.objects.create(car=updated_car, image=image)
                 messages.success(request, 'Car updated successfully!')
                 return redirect('dealership_dashboard')
+=======
+                try:
+                    updated_car = form.save(commit=False)
+                    updated_car.is_approved = True
+                    
+                    # Generate inventory code if not provided
+                    if not updated_car.inventory_code:
+                        last_car = Car.objects.exclude(inventory_code__isnull=True).exclude(inventory_code='').order_by('-inventory_code').first()
+                        if last_car and last_car.inventory_code:
+                            try:
+                                last_number = int(last_car.inventory_code.replace('GM', ''))
+                                updated_car.inventory_code = f'GM{last_number + 1:04d}'
+                            except ValueError:
+                                updated_car.inventory_code = 'GM0001'
+                        else:
+                            updated_car.inventory_code = 'GM0001'
+                    
+                    updated_car.save()
+                    for image in images:
+                        CarImage.objects.create(car=updated_car, image=image)
+                    messages.success(request, 'Car updated successfully!')
+                    return redirect('dealership_dashboard')
+                except Exception as e:
+                    messages.error(request, f'Error updating car: {str(e)}')
+        else:
+            # Form validation failed - show errors
+            messages.error(request, 'Please correct the errors below.')
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f'{field}: {error}')
+>>>>>>> origin/main
     else:
         form = CarForm(instance=car)
     
@@ -720,6 +772,545 @@ def terms(request):
 
 def privacy(request):
     return render(request, 'privacy.html')
+
+
+@csrf_exempt
+def get_filter_counts(request):
+    """API endpoint to get dynamic filter counts based on current selections - optimized for performance"""
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Only GET requests allowed'}, status=405)
+    
+    try:
+        # Start with base queryset with select_related for better performance
+        cars = Car.objects.filter(is_sold=False, is_approved=True).select_related('dealership')
+        
+        # Get current filter selections from request
+        make = request.GET.get('make')
+        model = request.GET.get('model')
+        variant = request.GET.get('variant')
+        year_from = request.GET.get('year_from')
+        year_to = request.GET.get('year_to')
+        price_from = request.GET.get('price_from')
+        price_to = request.GET.get('price_to')
+        mileage_from = request.GET.get('mileage_from')
+        mileage_to = request.GET.get('mileage_to')
+        fuel_type = request.GET.get('fuel_type')
+        transmission = request.GET.get('transmission')
+        condition = request.GET.get('condition')
+        engine_size_from = request.GET.get('engine_size_from')
+        engine_size_to = request.GET.get('engine_size_to')
+        doors = request.GET.get('doors')
+        body_type = request.GET.get('body_type')
+        previous_owners = request.GET.get('previous_owners')
+        seats = request.GET.get('seats')
+        exterior_color = request.GET.get('exterior_color')
+        interior_color = request.GET.get('interior_color')
+        seat_material = request.GET.get('seat_material')
+        interior_trim = request.GET.get('interior_trim')
+        exterior_color = request.GET.get('exterior_color')
+        interior_color = request.GET.get('interior_color')
+        features = request.GET.get('features')
+        number_of_keys = request.GET.get('number_of_keys')
+        fuel_economy_source = request.GET.get('fuel_economy_source')
+        fuel_economy_from = request.GET.get('fuel_economy_from')
+        fuel_economy_to = request.GET.get('fuel_economy_to')
+        fuel_economy_combined = request.GET.get('fuel_economy_combined')
+        value_source = request.GET.get('value_source')
+        
+        # Apply current filters (excluding the one we're counting for)
+        if make:
+            cars = cars.filter(make__iexact=make)
+        if model:
+            cars = cars.filter(model__iexact=model)
+        if variant:
+            cars = cars.filter(variant__iexact=variant)
+            
+        if year_from:
+            cars = cars.filter(year__gte=int(year_from))
+        if year_to:
+            cars = cars.filter(year__lte=int(year_to))
+        if price_from:
+            cars = cars.filter(price__gte=float(price_from))
+        if price_to:
+            cars = cars.filter(price__lte=float(price_to))
+        if mileage_from:
+            cars = cars.filter(mileage__gte=float(mileage_from))
+        if mileage_to:
+            cars = cars.filter(mileage__lte=float(mileage_to))
+        if fuel_type:
+            cars = cars.filter(fuel_type=fuel_type)
+        if transmission:
+            cars = cars.filter(transmission=transmission)
+        if condition:
+            cars = cars.filter(condition=condition)
+            
+        if engine_size_from or engine_size_to:
+            cars = cars.annotate(engine_size_value=Cast('engine_size', output_field=FloatField()))
+            
+            if engine_size_from:
+                # Handle AutoTrader-style range format
+                if engine_size_from.startswith('under_'):
+                    threshold = float(engine_size_from.split('_')[1])
+                    cars = cars.filter(engine_size_value__lt=threshold)
+                elif engine_size_from.startswith('over_'):
+                    threshold = float(engine_size_from.split('_')[1])
+                    cars = cars.filter(engine_size_value__gte=threshold)
+                elif '_' in engine_size_from:
+                    parts = engine_size_from.split('_')
+                    cars = cars.filter(engine_size_value__gte=float(parts[0]), engine_size_value__lt=float(parts[1]))
+                else:
+                    cars = cars.filter(engine_size_value__gte=float(engine_size_from))
+                    
+            if engine_size_to:
+                # Handle AutoTrader-style range format
+                if engine_size_to.startswith('under_'):
+                    threshold = float(engine_size_to.split('_')[1])
+                    cars = cars.filter(engine_size_value__lt=threshold)
+                elif engine_size_to.startswith('over_'):
+                    threshold = float(engine_size_to.split('_')[1])
+                    cars = cars.filter(engine_size_value__gte=threshold)
+                elif '_' in engine_size_to:
+                    parts = engine_size_to.split('_')
+                    cars = cars.filter(engine_size_value__gte=float(parts[0]), engine_size_value__lt=float(parts[1]))
+                else:
+                    cars = cars.filter(engine_size_value__lte=float(engine_size_to))
+        if doors:
+            cars = cars.filter(doors=doors)
+        if body_type:
+            cars = cars.filter(body_type=body_type)
+        if previous_owners:
+            cars = cars.filter(previous_owners=previous_owners)
+        if seats:
+            cars = cars.filter(seats__gte=seats)
+        if exterior_color:
+            cars = cars.filter(exterior_color=exterior_color)
+        if interior_color:
+            cars = cars.filter(interior_color=interior_color)
+        if seat_material:
+            cars = cars.filter(seat_material=seat_material)
+        if interior_trim:
+            cars = cars.filter(interior_trim=interior_trim)
+        if exterior_color:
+            cars = cars.filter(exterior_color__icontains=exterior_color)
+        if interior_color:
+            cars = cars.filter(interior_color__icontains=interior_color)
+        if features:
+            cars = cars.filter(features__icontains=features)
+        if number_of_keys:
+            cars = cars.filter(number_of_keys=number_of_keys)
+        if fuel_economy_source:
+            cars = cars.filter(fuel_economy_source=fuel_economy_source)
+            
+        if fuel_economy_from or fuel_economy_to:
+            cars = cars.annotate(fuel_economy_value=Cast('fuel_economy_combined', output_field=FloatField()))
+            
+            if fuel_economy_from:
+                # Handle AutoTrader-style range format
+                if fuel_economy_from and fuel_economy_from.startswith('under_'):
+                    threshold = float(fuel_economy_from.split('_')[1])
+                    cars = cars.filter(fuel_economy_value__lt=threshold)
+                elif fuel_economy_from and fuel_economy_from.startswith('over_'):
+                    threshold = float(fuel_economy_from.split('_')[1])
+                    cars = cars.filter(fuel_economy_value__gte=threshold)
+                elif fuel_economy_from and '_' in fuel_economy_from:
+                    parts = fuel_economy_from.split('_')
+                    cars = cars.filter(fuel_economy_value__gte=float(parts[0]), fuel_economy_value__lt=float(parts[1]))
+                elif fuel_economy_from:
+                    cars = cars.filter(fuel_economy_value__gte=float(fuel_economy_from))
+                    
+            if fuel_economy_to:
+                # Handle AutoTrader-style range format
+                if fuel_economy_to and fuel_economy_to.startswith('under_'):
+                    threshold = float(fuel_economy_to.split('_')[1])
+                    cars = cars.filter(fuel_economy_value__lt=threshold)
+                elif fuel_economy_to and fuel_economy_to.startswith('over_'):
+                    threshold = float(fuel_economy_to.split('_')[1])
+                    cars = cars.filter(fuel_economy_value__gte=threshold)
+                elif fuel_economy_to and '_' in fuel_economy_to:
+                    parts = fuel_economy_to.split('_')
+                    cars = cars.filter(fuel_economy_value__gte=float(parts[0]), fuel_economy_value__lt=float(parts[1]))
+                elif fuel_economy_to:
+                    cars = cars.filter(fuel_economy_value__lte=float(fuel_economy_to))
+        if fuel_economy_combined:
+            cars = cars.filter(fuel_economy_combined=fuel_economy_combined)
+        if value_source:
+            cars = cars.filter(value_source=value_source)
+        
+        # Get counts for each filter field - optimized to use single queries where possible
+        filter_data = {}
+        
+        # Use a single base queryset for all aggregations to avoid repeated filtering
+        base_cars = cars
+        
+        # Make counts
+        makes = base_cars.values('make').annotate(count=Count('id')).order_by('-count')
+        filter_data['make'] = [{'value': make['make'], 'label': make['make'], 'count': make['count']} for make in makes if make['make']]
+        
+        # Model counts (use the base queryset, Django will handle the filtering efficiently)
+        models = base_cars.values('model').annotate(count=Count('id')).order_by('-count')
+        filter_data['model'] = [{'value': model['model'], 'label': model['model'], 'count': model['count']} for model in models if model['model']]
+        
+        # Variant counts
+        variants = base_cars.values('variant').annotate(count=Count('id')).order_by('-count')
+        filter_data['variant'] = [{'value': variant['variant'], 'label': variant['variant'], 'count': variant['count']} for variant in variants if variant['variant']]
+        
+        # Year counts - AutoTrader-style with separate min/max options
+        years = base_cars.values('year').annotate(count=Count('id')).order_by('-year')
+        year_list = [{'value': str(year['year']), 'label': str(year['year']), 'count': year['count']} for year in years]
+        filter_data['year'] = year_list
+        
+        # Also provide year ranges for broader filtering
+        if year_list:
+            min_year = min(int(y['value']) for y in year_list)
+            max_year = max(int(y['value']) for y in year_list)
+            year_range = max_year - min_year
+            
+            year_buckets = []
+            
+            # Create year range buckets
+            if year_range <= 3:  # Small range: individual years
+                for year_data in year_list:
+                    year_buckets.append(year_data)
+            elif year_range <= 10:  # Medium range: 2-year buckets
+                current = min_year
+                while current <= max_year:
+                    next_year = current + 2
+                    count = base_cars.filter(year__gte=current, year__lt=next_year).count()
+                    if count > 0:
+                        year_buckets.append({
+                            'value': f'{current}_{next_year-1}',
+                            'label': f'{current}-{next_year-1}',
+                            'count': count
+                        })
+                    current = next_year
+            else:  # Large range: 5-year buckets
+                current = min_year
+                while current <= max_year:
+                    next_year = current + 5
+                    count = base_cars.filter(year__gte=current, year__lt=next_year).count()
+                    if count > 0:
+                        year_buckets.append({
+                            'value': f'{current}_{next_year-1}',
+                            'label': f'{current}-{next_year-1}',
+                            'count': count
+                        })
+                    current = next_year
+            
+            filter_data['year_range'] = year_buckets
+        
+        # Price ranges - optimized to use database aggregation instead of Python loops
+        price_stats = base_cars.aggregate(min_price=Min('price'), max_price=Max('price'))
+        if price_stats['min_price'] and price_stats['max_price']:
+            min_price = price_stats['min_price']
+            max_price = price_stats['max_price']
+            price_buckets = []
+            
+            # Generate intelligent price ranges based on data distribution
+            price_range = max_price - min_price
+            
+            # Determine appropriate bucket size based on price range
+            if price_range <= 1000000:  # Small range: 100K buckets
+                bucket_size = 100000
+            elif price_range <= 5000000:  # Medium range: 500K buckets
+                bucket_size = 500000
+            elif price_range <= 20000000:  # Large range: 1M buckets
+                bucket_size = 1000000
+            else:  # Very large range: 5M buckets
+                bucket_size = 5000000
+            
+            # Add "Under" bucket
+            under_count = base_cars.filter(price__lt=min_price + bucket_size).count()
+            if under_count > 0:
+                price_buckets.append({
+                    'value': f'under_{int(min_price + bucket_size)}',
+                    'label': f'Under {int(min_price + bucket_size):,}',
+                    'count': under_count
+                })
+            
+            # Add range buckets
+            current = min_price
+            while current < max_price:
+                next_bucket = current + bucket_size
+                count = base_cars.filter(price__gte=current, price__lt=next_bucket).count()
+                if count > 0:
+                    price_buckets.append({
+                        'value': f'{int(current)}_{int(next_bucket)}',
+                        'label': f'{int(current):,} - {int(next_bucket):,}',
+                        'count': count
+                    })
+                current = next_bucket
+            
+            # Add "Over" bucket
+            over_threshold = max_price - bucket_size
+            over_count = base_cars.filter(price__gte=over_threshold).count()
+            if over_count > 0:
+                price_buckets.append({
+                    'value': f'over_{int(over_threshold)}',
+                    'label': f'{int(over_threshold):,}+',
+                    'count': over_count
+                })
+            
+            filter_data['price'] = price_buckets
+        
+        # Mileage ranges - AutoTrader-style intelligent range generation
+        mileage_stats = base_cars.aggregate(min_mileage=Min('mileage'), max_mileage=Max('mileage'))
+        if mileage_stats['min_mileage'] and mileage_stats['max_mileage']:
+            min_mileage = mileage_stats['min_mileage']
+            max_mileage = mileage_stats['max_mileage']
+            mileage_buckets = []
+            
+            # Generate intelligent mileage ranges based on data distribution
+            mileage_range = max_mileage - min_mileage
+            
+            # Determine appropriate bucket size based on mileage range
+            if mileage_range <= 20000:  # Small range: 5K buckets
+                bucket_size = 5000
+            elif mileage_range <= 100000:  # Medium range: 10K buckets
+                bucket_size = 10000
+            elif mileage_range <= 200000:  # Large range: 25K buckets
+                bucket_size = 25000
+            else:  # Very large range: 50K buckets
+                bucket_size = 50000
+            
+            # Add "Under" bucket
+            under_count = base_cars.filter(mileage__lt=min_mileage + bucket_size).count()
+            if under_count > 0:
+                mileage_buckets.append({
+                    'value': f'under_{int(min_mileage + bucket_size)}',
+                    'label': f'Under {int(min_mileage + bucket_size):,} km',
+                    'count': under_count
+                })
+            
+            # Add range buckets
+            current = min_mileage
+            while current < max_mileage:
+                next_bucket = current + bucket_size
+                count = base_cars.filter(mileage__gte=current, mileage__lt=next_bucket).count()
+                if count > 0:
+                    mileage_buckets.append({
+                        'value': f'{int(current)}_{int(next_bucket)}',
+                        'label': f'{int(current):,} - {int(next_bucket):,} km',
+                        'count': count
+                    })
+                current = next_bucket
+            
+            # Add "Over" bucket
+            over_threshold = max_mileage - bucket_size
+            over_count = base_cars.filter(mileage__gte=over_threshold).count()
+            if over_count > 0:
+                mileage_buckets.append({
+                    'value': f'over_{int(over_threshold)}',
+                    'label': f'{int(over_threshold):,}+ km',
+                    'count': over_count
+                })
+            
+            filter_data['mileage'] = mileage_buckets
+        
+        # Fuel type counts
+        fuel_types = base_cars.values('fuel_type').annotate(count=Count('id')).order_by('-count')
+        filter_data['fuel_type'] = [{'value': ft['fuel_type'], 'label': dict(Car.FUEL_CHOICES).get(ft['fuel_type'], ft['fuel_type']), 'count': ft['count']} for ft in fuel_types if ft['fuel_type']]
+        
+        # Transmission counts
+        transmissions = base_cars.values('transmission').annotate(count=Count('id')).order_by('-count')
+        filter_data['transmission'] = [{'value': t['transmission'], 'label': dict(Car.TRANSMISSION_CHOICES).get(t['transmission'], t['transmission']), 'count': t['count']} for t in transmissions if t['transmission']]
+        
+        # Condition counts
+        conditions = base_cars.values('condition').annotate(count=Count('id')).order_by('-count')
+        filter_data['condition'] = [{'value': c['condition'], 'label': dict(Car.CONDITION_CHOICES).get(c['condition'], c['condition']), 'count': c['count']} for c in conditions if c['condition']]
+        
+        # Engine size counts - AutoTrader-style with intelligent ranges
+        engine_sizes = base_cars.values('engine_size').annotate(count=Count('id')).order_by('-count')
+        engine_size_list = [{'value': es['engine_size'], 'label': es['engine_size'], 'count': es['count']} for es in engine_sizes if es['engine_size']]
+        filter_data['engine_size'] = engine_size_list
+        
+        # Also provide engine size ranges for broader filtering
+        if engine_size_list:
+            # Convert engine sizes to float for range calculation
+            size_values = []
+            for es in engine_size_list:
+                try:
+                    size_values.append(float(es['value']))
+                except (ValueError, TypeError):
+                    pass
+            
+            if size_values:
+                min_size = min(size_values)
+                max_size = max(size_values)
+                size_range = max_size - min_size
+                
+                size_buckets = []
+                
+                # Create intelligent size buckets
+                if size_range <= 1.0:  # Small range: 0.1L buckets
+                    bucket_size = 0.1
+                elif size_range <= 2.0:  # Medium range: 0.2L buckets
+                    bucket_size = 0.2
+                elif size_range <= 4.0:  # Large range: 0.5L buckets
+                    bucket_size = 0.5
+                else:  # Very large range: 1.0L buckets
+                    bucket_size = 1.0
+                
+                # Add "Under" bucket
+                under_count = base_cars.annotate(
+                    size_value=Cast('engine_size', output_field=FloatField())
+                ).filter(size_value__lt=min_size + bucket_size).count()
+                if under_count > 0:
+                    size_buckets.append({
+                        'value': f'under_{min_size + bucket_size}',
+                        'label': f'Under {min_size + bucket_size}L',
+                        'count': under_count
+                    })
+                
+                # Add range buckets
+                current = min_size
+                while current < max_size:
+                    next_bucket = current + bucket_size
+                    count = base_cars.annotate(
+                        size_value=Cast('engine_size', output_field=FloatField())
+                    ).filter(size_value__gte=current, size_value__lt=next_bucket).count()
+                    if count > 0:
+                        size_buckets.append({
+                            'value': f'{current}_{next_bucket}',
+                            'label': f'{current}L - {next_bucket}L',
+                            'count': count
+                        })
+                    current = next_bucket
+                
+                # Add "Over" bucket
+                over_threshold = max_size - bucket_size
+                over_count = base_cars.annotate(
+                    size_value=Cast('engine_size', output_field=FloatField())
+                ).filter(size_value__gte=over_threshold).count()
+                if over_count > 0:
+                    size_buckets.append({
+                        'value': f'over_{over_threshold}',
+                        'label': f'{over_threshold}L+',
+                        'count': over_count
+                    })
+                
+                filter_data['engine_size_range'] = size_buckets
+        
+        # Doors counts
+        doors_list = base_cars.values('doors').annotate(count=Count('id')).order_by('doors')
+        filter_data['doors'] = [{'value': str(d['doors']), 'label': f'{d["doors"]} Doors', 'count': d['count']} for d in doors_list if d['doors']]
+        
+        # Body type counts
+        body_types = base_cars.values('body_type').annotate(count=Count('id')).order_by('-count')
+        filter_data['body_type'] = [{'value': bt['body_type'], 'label': dict(Car.BODY_TYPE_CHOICES).get(bt['body_type'], bt['body_type']), 'count': bt['count']} for bt in body_types if bt['body_type']]
+        
+        # Previous owners counts
+        owners = base_cars.values('previous_owners').annotate(count=Count('id')).order_by('previous_owners')
+        filter_data['previous_owners'] = [{'value': str(o['previous_owners']), 'label': dict(Car.OWNERS_CHOICES).get(o['previous_owners'], str(o['previous_owners'])), 'count': o['count']} for o in owners if o['previous_owners'] is not None]
+        
+        # Seats counts
+        seats_list = base_cars.values('seats').annotate(count=Count('id')).order_by('seats')
+        filter_data['seats'] = [{'value': str(s['seats']), 'label': f'{s["seats"]}+ Seats', 'count': s['count']} for s in seats_list if s['seats']]
+        
+        # Exterior color counts
+        exterior_colors = base_cars.values('exterior_color').annotate(count=Count('id')).order_by('-count')
+        filter_data['exterior_color'] = [{'value': ec['exterior_color'], 'label': ec['exterior_color'], 'count': ec['count']} for ec in exterior_colors if ec['exterior_color']]
+        
+        # Interior color counts
+        interior_colors = base_cars.values('interior_color').annotate(count=Count('id')).order_by('-count')
+        filter_data['interior_color'] = [{'value': ic['interior_color'], 'label': ic['interior_color'], 'count': ic['count']} for ic in interior_colors if ic['interior_color']]
+        
+        # Seat material counts
+        seat_materials = base_cars.values('seat_material').annotate(count=Count('id')).order_by('-count')
+        filter_data['seat_material'] = [{'value': sm['seat_material'], 'label': sm['seat_material'], 'count': sm['count']} for sm in seat_materials if sm['seat_material']]
+        
+        # Interior trim counts
+        interior_trims = base_cars.values('interior_trim').annotate(count=Count('id')).order_by('-count')
+        filter_data['interior_trim'] = [{'value': it['interior_trim'], 'label': it['interior_trim'], 'count': it['count']} for it in interior_trims if it['interior_trim']]
+        
+        # Number of keys counts
+        keys = base_cars.values('number_of_keys').annotate(count=Count('id')).order_by('number_of_keys')
+        filter_data['number_of_keys'] = [{'value': str(k['number_of_keys']), 'label': f'{k["number_of_keys"]} Key{"s" if k["number_of_keys"] > 1 else ""}', 'count': k['count']} for k in keys]
+        
+        # Fuel economy source counts
+        fuel_economy_sources = base_cars.values('fuel_economy_source').annotate(count=Count('id')).order_by('-count')
+        filter_data['fuel_economy_source'] = [{'value': fes['fuel_economy_source'], 'label': dict(Car.FUEL_ECONOMY_SOURCE_CHOICES).get(fes['fuel_economy_source'], fes['fuel_economy_source']), 'count': fes['count']} for fes in fuel_economy_sources if fes['fuel_economy_source']]
+        
+        # Fuel economy combined counts - AutoTrader-style with intelligent ranges
+        fuel_economies = base_cars.values('fuel_economy_combined').annotate(count=Count('id')).order_by('-count')
+        fuel_economy_list = [{'value': fe['fuel_economy_combined'], 'label': f'{fe["fuel_economy_combined"]} km/L', 'count': fe['count']} for fe in fuel_economies if fe['fuel_economy_combined']]
+        filter_data['fuel_economy_combined'] = fuel_economy_list
+        
+        # Also provide fuel economy ranges for broader filtering
+        if fuel_economy_list:
+            # Convert fuel economy to float for range calculation
+            economy_values = []
+            for fe in fuel_economy_list:
+                try:
+                    economy_values.append(float(fe['value']))
+                except (ValueError, TypeError):
+                    pass
+            
+            if economy_values:
+                min_economy = min(economy_values)
+                max_economy = max(economy_values)
+                economy_range = max_economy - min_economy
+                
+                economy_buckets = []
+                
+                # Create intelligent economy buckets
+                if economy_range <= 5:  # Small range: 1 km/L buckets
+                    bucket_size = 1
+                elif economy_range <= 15:  # Medium range: 2 km/L buckets
+                    bucket_size = 2
+                elif economy_range <= 25:  # Large range: 5 km/L buckets
+                    bucket_size = 5
+                else:  # Very large range: 10 km/L buckets
+                    bucket_size = 10
+                
+                # Add "Under" bucket
+                under_count = base_cars.annotate(
+                    economy_value=Cast('fuel_economy_combined', output_field=FloatField())
+                ).filter(economy_value__lt=min_economy + bucket_size).count()
+                if under_count > 0:
+                    economy_buckets.append({
+                        'value': f'under_{min_economy + bucket_size}',
+                        'label': f'Under {min_economy + bucket_size} km/L',
+                        'count': under_count
+                    })
+                
+                # Add range buckets
+                current = min_economy
+                while current < max_economy:
+                    next_bucket = current + bucket_size
+                    count = base_cars.annotate(
+                        economy_value=Cast('fuel_economy_combined', output_field=FloatField())
+                    ).filter(economy_value__gte=current, economy_value__lt=next_bucket).count()
+                    if count > 0:
+                        economy_buckets.append({
+                            'value': f'{current}_{next_bucket}',
+                            'label': f'{current} - {next_bucket} km/L',
+                            'count': count
+                        })
+                    current = next_bucket
+                
+                # Add "Over" bucket
+                over_threshold = max_economy - bucket_size
+                over_count = base_cars.annotate(
+                    economy_value=Cast('fuel_economy_combined', output_field=FloatField())
+                ).filter(economy_value__gte=over_threshold).count()
+                if over_count > 0:
+                    economy_buckets.append({
+                        'value': f'over_{over_threshold}',
+                        'label': f'{over_threshold}+ km/L',
+                        'count': over_count
+                    })
+                
+                filter_data['fuel_economy_range'] = economy_buckets
+        
+        # Value source counts
+        value_sources = base_cars.values('value_source').annotate(count=Count('id')).order_by('-count')
+        filter_data['value_source'] = [{'value': vs['value_source'], 'label': dict(Car.VALUE_SOURCE_CHOICES).get(vs['value_source'], vs['value_source']), 'count': vs['count']} for vs in value_sources if vs['value_source']]
+        
+        return JsonResponse(filter_data)
+    
+    except Exception as e:
+        logger.error(f"Error in get_filter_counts: {str(e)}")
+        return JsonResponse({'error': str(e)}, status=500)
 
 
 @login_required(login_url='login')
@@ -986,19 +1577,6 @@ def subscription_request(request):
         })
     
     return JsonResponse({'success': False, 'error': 'Only POST requests allowed.'})
-
-
-def get_models_for_make(request):
-    """API endpoint to get models for a selected make"""
-    from .models import Car
-    
-    make = request.GET.get('make', '')
-    if make:
-        models = Car.objects.filter(make=make).values_list('model', flat=True).distinct().order_by('model')
-        model_list = [{'value': model, 'label': model} for model in models]
-        return JsonResponse({'models': model_list})
-    else:
-        return JsonResponse({'models': []})
 
 
 def get_dealerships_json(request):
@@ -1677,6 +2255,10 @@ def apply_saved_search(request, search_id):
         params.append(f'fuel_type={search.fuel_type}')
     if search.color:
         params.append(f'color={search.color}')
+    if search.exterior_color:
+        params.append(f'exterior_color={search.exterior_color}')
+    if search.interior_color:
+        params.append(f'interior_color={search.interior_color}')
     if search.body_type:
         params.append(f'body_type={search.body_type}')
     if search.features:

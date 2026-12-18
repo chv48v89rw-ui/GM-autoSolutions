@@ -397,11 +397,16 @@ CAR_HIERARCHY = {
     ],
 
     'C-Class': [
+<<<<<<< HEAD
         'C160', 'C180', 'C180 Kompressor', 'C200',
         'C200 Kompressor', 'C220d', 'C230',
         'C230 Kompressor', 'C240', 'C250',
         'C250 CGI', 'C250d', 'C280', 'C300',
         'C300e', 'C320', 'C350', 'C350e',
+=======
+        'C200', 'C220d',
+        'C300', 'C300e', 'C350', 'C350e',
+>>>>>>> origin/main
         'C400', 'C36 AMG', 'C43 AMG',
         'C55 AMG', 'C63 AMG', 'C63 S AMG'
     ],
@@ -3489,6 +3494,7 @@ class CarForm(forms.ModelForm):
         choices=[],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
+<<<<<<< HEAD
     variant = forms.ChoiceField(
         required=False,
         choices=[('', '-- Select Variant --')],
@@ -3518,12 +3524,278 @@ class CarForm(forms.ModelForm):
     fuel_economy_source = forms.ChoiceField(
         required=False,
         choices=[('', '-- Select Fuel Economy Source --')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES),
+=======
+    @staticmethod
+    def get_body_type_choices():
+        return [('', '-- Select Body Type --')] + list(Car.BODY_TYPE_CHOICES)
+
+    @staticmethod
+    def get_doors_choices():
+        return [('', '-- Select Doors --')] + list(Car.DOORS_CHOICES)
+
+    @staticmethod
+    def get_seats_choices():
+        return [('', '-- Select Seats --')] + [
+            ('2', '2 Seats'),
+            ('4', '4 Seats'),
+            ('5', '5 Seats'),
+            ('7', '7 Seats'),
+            ('8', '8+ Seats'),
+        ]
+
+    variant = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    
+    body_type = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    
+    doors = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    
+    seats = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    @staticmethod
+    def get_exterior_color_choices():
+        EXTERIOR_COLOR_CHOICES = sorted([
+            ('Arctic White', 'Arctic White'),
+            ('Black', 'Black'),
+            ('Blue', 'Blue'),
+            ('Bright Red', 'Bright Red'),
+            ('Bronze', 'Bronze'),
+            ('Brown', 'Brown'),
+            ('Burgundy', 'Burgundy'),
+            ('Candy Red', 'Candy Red'),
+            ('Champagne Gold', 'Champagne Gold'),
+            ('Charcoal Grey', 'Charcoal Grey'),
+            ('Cherry Red', 'Cherry Red'),
+            ('Chocolate Brown', 'Chocolate Brown'),
+            ('Copper', 'Copper'),
+            ('Copper Orange', 'Copper Orange'),
+            ('Cream', 'Cream'),
+            ('Dark Brown', 'Dark Brown'),
+            ('Dark Grey', 'Dark Grey'),
+            ('Electric Blue', 'Electric Blue'),
+            ('Emerald Green', 'Emerald Green'),
+            ('Forest Green', 'Forest Green'),
+            ('Gold', 'Gold'),
+            ('Grey', 'Grey'),
+            ('Gunmetal Grey', 'Gunmetal Grey'),
+            ('Ivory', 'Ivory'),
+            ('Jet Black', 'Jet Black'),
+            ('Light Blue', 'Light Blue'),
+            ('Light Grey', 'Light Grey'),
+            ('Lime Green', 'Lime Green'),
+            ('Matte Black', 'Matte Black'),
+            ('Matte Blue', 'Matte Blue'),
+            ('Matte Green', 'Matte Green'),
+            ('Matte Grey', 'Matte Grey'),
+            ('Matte Silver', 'Matte Silver'),
+            ('Metallic Silver', 'Metallic Silver'),
+            ('Midnight Blue', 'Midnight Blue'),
+            ('Mocha', 'Mocha'),
+            ('Multi-Color', 'Multi-Color'),
+            ('Mustard Yellow', 'Mustard Yellow'),
+            ('Nardo Grey', 'Nardo Grey'),
+            ('Navy Blue', 'Navy Blue'),
+            ('Olive Green', 'Olive Green'),
+            ('Orange', 'Orange'),
+            ('Other', 'Other'),
+            ('Pearl White', 'Pearl White'),
+            ('Pink', 'Pink'),
+            ('Purple', 'Purple'),
+            ('Red', 'Red'),
+            ('Royal Blue', 'Royal Blue'),
+            ('Ruby Red', 'Ruby Red'),
+            ('Slate Grey', 'Slate Grey'),
+            ('Sky Blue', 'Sky Blue'),
+            ('Steel Blue', 'Steel Blue'),
+            ('Sunflower Yellow', 'Sunflower Yellow'),
+            ('Teal', 'Teal'),
+            ('Titanium Silver', 'Titanium Silver'),
+            ('Turquoise', 'Turquoise'),
+            ('Two-Tone', 'Two-Tone'),
+            ('Violet', 'Violet'),
+            ('White', 'White'),
+            ('Wine Red', 'Wine Red'),
+            ('Yellow', 'Yellow'),
+        ])
+        EXTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in EXTERIOR_COLOR_CHOICES if choice[0] != 'Other']
+        return [('', '-- Select Exterior Color --')] + EXTERIOR_COLOR_CHOICES
+
+    exterior_color = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    @staticmethod
+    def get_interior_color_choices():
+        INTERIOR_COLOR_CHOICES = sorted([
+            ('Anthracite', 'Anthracite'),
+            ('Beige', 'Beige'),
+            ('Black', 'Black'),
+            ('Black / Beige', 'Black / Beige'),
+            ('Black / Blue', 'Black / Blue'),
+            ('Black / Brown', 'Black / Brown'),
+            ('Black / Grey', 'Black / Grey'),
+            ('Black / Red', 'Black / Red'),
+            ('Black / White', 'Black / White'),
+            ('Blue', 'Blue'),
+            ('Brown', 'Brown'),
+            ('Brown / Beige', 'Brown / Beige'),
+            ('Burgundy', 'Burgundy'),
+            ('Camel', 'Camel'),
+            ('Charcoal', 'Charcoal'),
+            ('Chocolate Brown', 'Chocolate Brown'),
+            ('Cream', 'Cream'),
+            ('Dark Brown', 'Dark Brown'),
+            ('Dark Grey', 'Dark Grey'),
+            ('Espresso Brown', 'Espresso Brown'),
+            ('Green', 'Green'),
+            ('Grey', 'Grey'),
+            ('Ivory', 'Ivory'),
+            ('Jet Black', 'Jet Black'),
+            ('Light Grey', 'Light Grey'),
+            ('Mocha', 'Mocha'),
+            ('Navy Blue', 'Navy Blue'),
+            ('Orange', 'Orange'),
+            ('Other', 'Other'),
+            ('Oyster', 'Oyster'),
+            ('Red', 'Red'),
+            ('Red / Black', 'Red / Black'),
+            ('Saddle Tan', 'Saddle Tan'),
+            ('Sand Beige', 'Sand Beige'),
+            ('Tan', 'Tan'),
+            ('Tan / Black', 'Tan / Black'),
+            ('Taupe', 'Taupe'),
+            ('White', 'White'),
+            ('White / Black', 'White / Black'),
+        ])
+        INTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_COLOR_CHOICES if choice[0] != 'Other']
+        return [('', '-- Select Interior Color --')] + INTERIOR_COLOR_CHOICES
+
+    interior_color = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    @staticmethod
+    def get_seat_material_choices():
+        SEAT_MATERIAL_CHOICES = sorted([
+            ('Alcantara', 'Alcantara'),
+            ('Cloth', 'Cloth'),
+            ('Fabric', 'Fabric'),
+            ('Leather', 'Leather'),
+            ('Leatherette', 'Leatherette'),
+            ('Mixed Leather / Alcantara', 'Mixed Leather / Alcantara'),
+            ('Mixed Leather / Cloth', 'Mixed Leather / Cloth'),
+            ('Nappa Leather', 'Nappa Leather'),
+            ('Other', 'Other'),
+            ('Premium Leather', 'Premium Leather'),
+            ('Suede', 'Suede'),
+            ('Synthetic Leather', 'Synthetic Leather'),
+            ('Velour', 'Velour'),
+            ('Vinyl', 'Vinyl'),
+        ])
+        SEAT_MATERIAL_CHOICES = [('Other', 'Other')] + [choice for choice in SEAT_MATERIAL_CHOICES if choice[0] != 'Other']
+        return [('', '-- Select Seat Material --')] + SEAT_MATERIAL_CHOICES
+
+    seat_material = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    @staticmethod
+    def get_interior_trim_choices():
+        INTERIOR_TRIM_CHOICES = sorted([
+            ('Aluminum', 'Aluminum'),
+            ('Brushed Aluminum', 'Brushed Aluminum'),
+            ('Carbon Fiber', 'Carbon Fiber'),
+            ('Carbon Fiber Look', 'Carbon Fiber Look'),
+            ('Chrome', 'Chrome'),
+            ('Gloss Wood', 'Gloss Wood'),
+            ('Leather Wrapped', 'Leather Wrapped'),
+            ('Matte Wood', 'Matte Wood'),
+            ('Mixed Materials', 'Mixed Materials'),
+            ('Open-Pore Wood', 'Open-Pore Wood'),
+            ('Other', 'Other'),
+            ('Piano Black', 'Piano Black'),
+            ('Satin Chrome', 'Satin Chrome'),
+            ('Wood Trim', 'Wood Trim'),
+        ])
+        INTERIOR_TRIM_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_TRIM_CHOICES if choice[0] != 'Other']
+        return [('', '-- Select Interior Trim --')] + INTERIOR_TRIM_CHOICES
+
+    @staticmethod
+    def get_fuel_type_choices():
+        return [('', '-- Select Fuel Type --')] + list(Car.FUEL_CHOICES)
+
+    @staticmethod
+    def get_transmission_choices():
+        return [('', '-- Select Transmission --')] + list(Car.TRANSMISSION_CHOICES)
+
+    @staticmethod
+    def get_condition_choices():
+        return [('', '-- Select Condition --')] + list(Car.CONDITION_CHOICES)
+
+    fuel_type = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    
+    transmission = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    
+    condition = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
+    interior_trim = forms.ChoiceField(
+        required=True,
+        choices=[],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    
+    @staticmethod
+    def get_fuel_economy_source_choices():
+        return [('', '-- Select Fuel Economy Source --')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES)
+
+    @staticmethod
+    def get_fuel_economy_choices():
+        return [('', '-- Select Fuel Economy --')] + list(Car.FUEL_ECONOMY_CHOICES)
+
+    fuel_economy_source = forms.ChoiceField(
+        required=True,
+        choices=[],
+>>>>>>> origin/main
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     
     fuel_economy_combined = forms.ChoiceField(
+<<<<<<< HEAD
         required=False,
         choices=[('', '-- Select Fuel Economy --')] + list(Car.FUEL_ECONOMY_CHOICES),
+=======
+        required=True,
+        choices=[],
+>>>>>>> origin/main
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
@@ -3541,23 +3813,27 @@ class CarForm(forms.ModelForm):
             }),
             'year': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Year'
+                'placeholder': 'Year',
+                'required': 'required'
             }),
             'price': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Price in KES'
+                'placeholder': 'Price in KES',
+                'required': 'required'
             }),
             'is_price_negotiable': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'mileage': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Mileage (km)'
+                'placeholder': 'Mileage (km)',
+                'required': 'required'
             }),
             'fuel_type': forms.Select(attrs={'class': 'form-select'}),
             'transmission': forms.Select(attrs={'class': 'form-select'}),
             'condition': forms.Select(attrs={'class': 'form-select'}),
             'color': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Color'
+                'placeholder': 'Color',
+                'required': 'required'
             }),
             'exterior_color': forms.Select(attrs={'class': 'form-select'}),
             'interior_color': forms.Select(attrs={'class': 'form-select'}),
@@ -3574,9 +3850,10 @@ class CarForm(forms.ModelForm):
             'description': forms.Textarea(attrs={
                 'class': 'form-control',
                 'placeholder': 'Detailed description',
-                'rows': 4
+                'rows': 4,
+                'required': 'required'
             }),
-            'main_image': forms.FileInput(attrs={'class': 'form-control'}),
+            'main_image': forms.FileInput(attrs={'class': 'form-control', 'required': 'required'}),
             'image2': forms.FileInput(attrs={'class': 'form-control'}),
             'image3': forms.FileInput(attrs={'class': 'form-control'}),
             'image4': forms.FileInput(attrs={'class': 'form-control'}),
@@ -3590,32 +3867,112 @@ class CarForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         instance = kwargs.get('instance')
-        make_value = self.data.get('make') or self.initial.get('make') or (instance.make if instance else '')
-        model_value = self.data.get('model') or self.initial.get('model') or (instance.model if instance else '')
-        variant_value = self.data.get('variant') or self.initial.get('variant') or (instance.variant if instance else '')
+        
+        # Get values from different sources in priority order
+        make_value = (self.data.get('make') if hasattr(self, 'data') and self.data else None) or \
+                    self.initial.get('make') or \
+                    (instance.make if instance else '')
+        model_value = (self.data.get('model') if hasattr(self, 'data') and self.data else None) or \
+                     self.initial.get('model') or \
+                     (instance.model if instance else '')
+        variant_value = (self.data.get('variant') if hasattr(self, 'data') and self.data else None) or \
+                       self.initial.get('variant') or \
+                       (instance.variant if instance else '')
 
-        self.fields['make'].choices = self.get_make_choices()
-        self.fields['model'].choices = self.get_model_choices(make_value)
-        self.fields['variant'].choices = self.get_variant_choices(make_value, model_value)
+        make_choices = self.get_make_choices()
+        model_choices = self.get_model_choices(make_value)
+        variant_choices = self.get_variant_choices(make_value, model_value)
+        
+        # Add selected values to choices if they're not already there (for validation)
+        if make_value and make_value not in [choice[0] for choice in make_choices]:
+            make_choices.append((make_value, make_value))
+        if model_value and model_value not in [choice[0] for choice in model_choices]:
+            model_choices.append((model_value, model_value))
+        if variant_value and variant_value not in [choice[0] for choice in variant_choices]:
+            variant_choices.append((variant_value, variant_value))
+
+        self.fields['make'].choices = make_choices
+        self.fields['model'].choices = model_choices
+        self.fields['variant'].choices = variant_choices
 
         self.fields['exterior_color'].choices = [('', '-- Select Exterior Color --')] + CarSearchForm.EXTERIOR_COLOR_CHOICES
         self.fields['interior_color'].choices = [('', '-- Select Interior Color --')] + CarSearchForm.INTERIOR_COLOR_CHOICES
         self.fields['seat_material'].choices = [('', '-- Select Seat Material --')] + CarSearchForm.SEAT_MATERIAL_CHOICES
         self.fields['interior_trim'].choices = [('', '-- Select Interior Trim --')] + CarSearchForm.INTERIOR_TRIM_CHOICES
 
-        if make_value and model_value and variant_value:
-            variant_values = [choice[0] for choice in self.fields['variant'].choices]
-            if variant_value not in variant_values:
-                self.fields['variant'].choices.append((variant_value, variant_value))
+        # Add selected values to all choice fields if they're not already there (for validation)
+        selected_values = {
+            'exterior_color': self.data.get('exterior_color') or self.initial.get('exterior_color') or (instance.exterior_color if instance else ''),
+            'interior_color': self.data.get('interior_color') or self.initial.get('interior_color') or (instance.interior_color if instance else ''),
+            'seat_material': self.data.get('seat_material') or self.initial.get('seat_material') or (instance.seat_material if instance else ''),
+            'interior_trim': self.data.get('interior_trim') or self.initial.get('interior_trim') or (instance.interior_trim if instance else ''),
+            'body_type': self.data.get('body_type') or self.initial.get('body_type') or (instance.body_type if instance else ''),
+            'doors': self.data.get('doors') or self.initial.get('doors') or (instance.doors if instance else ''),
+            'fuel_type': self.data.get('fuel_type') or self.initial.get('fuel_type') or (instance.fuel_type if instance else ''),
+            'transmission': self.data.get('transmission') or self.initial.get('transmission') or (instance.transmission if instance else ''),
+            'condition': self.data.get('condition') or self.initial.get('condition') or (instance.condition if instance else ''),
+            'fuel_economy_source': self.data.get('fuel_economy_source') or self.initial.get('fuel_economy_source') or (instance.fuel_economy_source if instance else ''),
+            'fuel_economy_combined': self.data.get('fuel_economy_combined') or self.initial.get('fuel_economy_combined') or (instance.fuel_economy_combined if instance else ''),
+        }
+        
+        for field_name, selected_value in selected_values.items():
+            if selected_value and field_name in self.fields:
+                current_choices = [choice[0] for choice in self.fields[field_name].choices]
+                if selected_value not in current_choices:
+                    self.fields[field_name].choices.append((selected_value, selected_value))
+
+    def clean(self):
+        cleaned_data = super().clean()
+        
+        # Custom validation messages for required fields (only for CarForm, not CarSearchForm)
+        required_fields = {
+            'title': 'Car title is required',
+            'make': 'Car make is required',
+            'model': 'Car model is required',
+            'variant': 'Car variant is required',
+            'year': 'Car year is required',
+            'price': 'Car price is required',
+            'mileage': 'Car mileage is required',
+            'fuel_type': 'Fuel type is required',
+            'transmission': 'Transmission type is required',
+            'condition': 'Car condition is required',
+            'exterior_color': 'Exterior color is required',
+            'interior_color': 'Interior color is required',
+            'seat_material': 'Seat material is required',
+            'interior_trim': 'Interior trim is required',
+            'seats': 'Number of seats is required',
+            'engine_size': 'Engine size is required',
+            'doors': 'Number of doors is required',
+            'body_type': 'Body type is required',
+            'description': 'Car description is required',
+            'fuel_economy_source': 'Fuel economy source is required',
+            'fuel_economy_combined': 'Fuel economy information is required',
+        }
+        
+        for field_name, error_message in required_fields.items():
+            # Only validate fields that exist in this form
+            if field_name in self.fields:
+                field_value = cleaned_data.get(field_name)
+                if field_value is None or (isinstance(field_value, str) and field_value.strip() == ''):
+                    self.add_error(field_name, error_message)
+        
+        return cleaned_data
 
     @staticmethod
     def get_make_choices():
         try:
             hierarchy = get_combined_car_hierarchy()
             all_makes = sorted(hierarchy.keys())
+<<<<<<< HEAD
         except Exception:
             all_makes = sorted(set(CAR_HIERARCHY.keys()))
         return [('', '-- Select Make --')] + [(make, make) for make in all_makes]
+=======
+            return [('', '-- Select Make --')] + [(make, make) for make in all_makes]
+        except Exception:
+            all_makes = sorted(set(CAR_HIERARCHY.keys()))
+            return [('', '-- Select Make --')] + [(make, make) for make in all_makes]
+>>>>>>> origin/main
 
     @staticmethod
     def get_model_choices(make=None):
@@ -3629,7 +3986,11 @@ class CarForm(forms.ModelForm):
         except Exception:
             models.update(CAR_HIERARCHY.get(make, {}).keys())
 
+<<<<<<< HEAD
         return [('', '-- Select Model --')] + [(model, model) for model in sorted(models) if model]
+=======
+        return [('', 'Any')] + [(model, model) for model in sorted(models) if model]
+>>>>>>> origin/main
 
     @staticmethod
     def get_variant_choices(make=None, model=None):
@@ -3645,7 +4006,12 @@ class CarForm(forms.ModelForm):
         except Exception:
             variants = CAR_HIERARCHY.get(make, {}).get(model, [])
         variants = [v for v in sorted(set(v for v in variants if v))]
+<<<<<<< HEAD
         return [('', '-- Select Variant --')] + [(variant, variant) for variant in variants]
+=======
+        
+        return [('', 'Any')] + [(variant, variant) for variant in variants]
+>>>>>>> origin/main
 
 
 class ReviewForm(forms.ModelForm):
@@ -3738,16 +4104,23 @@ class ConversationMessageForm(forms.Form):
 class CarSearchForm(forms.Form):
     @staticmethod
     def get_make_choices():
+<<<<<<< HEAD
         try:
             hierarchy = get_combined_car_hierarchy()
             all_makes = sorted(hierarchy.keys())
         except Exception:
             all_makes = sorted(set(CAR_HIERARCHY.keys()))
+=======
+        """Static make choices from CAR_HIERARCHY"""
+        all_makes = sorted(CAR_HIERARCHY.keys())
+>>>>>>> origin/main
         return [('', '-- All Makes --')] + [(make, make) for make in all_makes]
 
     @staticmethod
     def get_model_choices(make=None):
+        """Static model choices from CAR_HIERARCHY"""
         if not make:
+<<<<<<< HEAD
             return [('', '-- Select Make First --')]
 
         models = set()
@@ -3774,10 +4147,271 @@ class CarSearchForm(forms.Form):
             variants = CAR_HIERARCHY.get(make, {}).get(model, [])
         variants = [v for v in sorted(set(v for v in variants if v))]
         return [('', '-- All Variants --')] + [(variant, variant) for variant in variants]
+=======
+            return [('', '-- All Models --')]
+        
+        models = sorted(CAR_HIERARCHY.get(make, {}).keys())
+        return [('', '-- All Models --')] + [(model, model) for model in models if model]
+
+    @staticmethod
+    def get_variant_choices(make=None, model=None):
+        """Static variant choices from CAR_HIERARCHY"""
+        if not make or not model:
+            return [('', '-- All Variants --')]
+        
+        variants = CAR_HIERARCHY.get(make, {}).get(model, [])
+        variants = [v for v in sorted(set(v for v in variants if v))]
+        return [('', '-- All Variants --')] + [(variant, variant) for variant in variants]
+
+    @staticmethod
+    def get_fuel_type_choices():
+        """Static fuel type choices"""
+        return [('', '-- All Fuel Types --')] + list(Car.FUEL_CHOICES)
+
+    @staticmethod
+    def get_transmission_choices():
+        """Static transmission choices"""
+        return [('', '-- All Transmissions --')] + list(Car.TRANSMISSION_CHOICES)
+
+    @staticmethod
+    def get_condition_choices():
+        """Static condition choices"""
+        return [('', '-- All Conditions --')] + list(Car.CONDITION_CHOICES)
+
+    @staticmethod
+    def get_body_type_choices():
+        """Static body type choices"""
+        return [('', '-- All Body Types --')] + list(Car.BODY_TYPE_CHOICES)
+
+    @staticmethod
+    def get_doors_choices():
+        """Static doors choices"""
+        return [('', '-- All Doors --')] + list(Car.DOORS_CHOICES)
+
+    @staticmethod
+    def get_seats_choices():
+        """Static seats choices"""
+        return [('', '-- All Seats --')] + [
+            ('2', '2 Seats'),
+            ('4', '4 Seats'),
+            ('5', '5 Seats'),
+            ('7', '7 Seats'),
+            ('8', '8+ Seats'),
+        ]
+
+    @staticmethod
+    def get_exterior_color_choices():
+        """Static exterior color choices"""
+        EXTERIOR_COLOR_CHOICES = sorted([
+            ('Arctic White', 'Arctic White'),
+            ('Black', 'Black'),
+            ('Blue', 'Blue'),
+            ('Bright Red', 'Bright Red'),
+            ('Bronze', 'Bronze'),
+            ('Brown', 'Brown'),
+            ('Burgundy', 'Burgundy'),
+            ('Candy Red', 'Candy Red'),
+            ('Champagne Gold', 'Champagne Gold'),
+            ('Charcoal Grey', 'Charcoal Grey'),
+            ('Cherry Red', 'Cherry Red'),
+            ('Chocolate Brown', 'Chocolate Brown'),
+            ('Copper', 'Copper'),
+            ('Copper Orange', 'Copper Orange'),
+            ('Cream', 'Cream'),
+            ('Dark Brown', 'Dark Brown'),
+            ('Dark Grey', 'Dark Grey'),
+            ('Electric Blue', 'Electric Blue'),
+            ('Emerald Green', 'Emerald Green'),
+            ('Forest Green', 'Forest Green'),
+            ('Gold', 'Gold'),
+            ('Grey', 'Grey'),
+            ('Gunmetal Grey', 'Gunmetal Grey'),
+            ('Ivory', 'Ivory'),
+            ('Jet Black', 'Jet Black'),
+            ('Light Blue', 'Light Blue'),
+            ('Light Grey', 'Light Grey'),
+            ('Lime Green', 'Lime Green'),
+            ('Matte Black', 'Matte Black'),
+            ('Matte Blue', 'Matte Blue'),
+            ('Matte Green', 'Matte Green'),
+            ('Matte Grey', 'Matte Grey'),
+            ('Matte Silver', 'Matte Silver'),
+            ('Metallic Silver', 'Metallic Silver'),
+            ('Midnight Blue', 'Midnight Blue'),
+            ('Mocha', 'Mocha'),
+            ('Multi-Color', 'Multi-Color'),
+            ('Mustard Yellow', 'Mustard Yellow'),
+            ('Nardo Grey', 'Nardo Grey'),
+            ('Navy Blue', 'Navy Blue'),
+            ('Olive Green', 'Olive Green'),
+            ('Orange', 'Orange'),
+            ('Other', 'Other'),
+            ('Pearl White', 'Pearl White'),
+            ('Pink', 'Pink'),
+            ('Purple', 'Purple'),
+            ('Red', 'Red'),
+            ('Royal Blue', 'Royal Blue'),
+            ('Ruby Red', 'Ruby Red'),
+            ('Slate Grey', 'Slate Grey'),
+            ('Sky Blue', 'Sky Blue'),
+            ('Steel Blue', 'Steel Blue'),
+            ('Sunflower Yellow', 'Sunflower Yellow'),
+            ('Teal', 'Teal'),
+            ('Titanium Silver', 'Titanium Silver'),
+            ('Turquoise', 'Turquoise'),
+            ('Two-Tone', 'Two-Tone'),
+            ('Violet', 'Violet'),
+            ('White', 'White'),
+            ('Wine Red', 'Wine Red'),
+            ('Yellow', 'Yellow'),
+        ])
+        EXTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in EXTERIOR_COLOR_CHOICES if choice[0] != 'Other']
+        return [('', '-- All Exterior Colors --')] + EXTERIOR_COLOR_CHOICES
+
+    @staticmethod
+    def get_interior_color_choices():
+        """Static interior color choices"""
+        INTERIOR_COLOR_CHOICES = sorted([
+            ('Anthracite', 'Anthracite'),
+            ('Beige', 'Beige'),
+            ('Black', 'Black'),
+            ('Black / Beige', 'Black / Beige'),
+            ('Black / Blue', 'Black / Blue'),
+            ('Black / Brown', 'Black / Brown'),
+            ('Black / Grey', 'Black / Grey'),
+            ('Black / Red', 'Black / Red'),
+            ('Black / White', 'Black / White'),
+            ('Blue', 'Blue'),
+            ('Brown', 'Brown'),
+            ('Brown / Beige', 'Brown / Beige'),
+            ('Burgundy', 'Burgundy'),
+            ('Camel', 'Camel'),
+            ('Charcoal', 'Charcoal'),
+            ('Chocolate Brown', 'Chocolate Brown'),
+            ('Cream', 'Cream'),
+            ('Dark Brown', 'Dark Brown'),
+            ('Dark Grey', 'Dark Grey'),
+            ('Espresso Brown', 'Espresso Brown'),
+            ('Green', 'Green'),
+            ('Grey', 'Grey'),
+            ('Ivory', 'Ivory'),
+            ('Jet Black', 'Jet Black'),
+            ('Light Grey', 'Light Grey'),
+            ('Mocha', 'Mocha'),
+            ('Navy Blue', 'Navy Blue'),
+            ('Orange', 'Orange'),
+            ('Other', 'Other'),
+            ('Oyster', 'Oyster'),
+            ('Red', 'Red'),
+            ('Red / Black', 'Red / Black'),
+            ('Saddle Tan', 'Saddle Tan'),
+            ('Sand Beige', 'Sand Beige'),
+            ('Tan', 'Tan'),
+            ('Tan / Black', 'Tan / Black'),
+            ('Taupe', 'Taupe'),
+            ('White', 'White'),
+            ('White / Black', 'White / Black'),
+        ])
+        INTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_COLOR_CHOICES if choice[0] != 'Other']
+        return [('', '-- All Interior Colors --')] + INTERIOR_COLOR_CHOICES
+
+    @staticmethod
+    def get_seat_material_choices():
+        """Static seat material choices"""
+        SEAT_MATERIAL_CHOICES = sorted([
+            ('Alcantara', 'Alcantara'),
+            ('Cloth', 'Cloth'),
+            ('Fabric', 'Fabric'),
+            ('Leather', 'Leather'),
+            ('Leatherette', 'Leatherette'),
+            ('Mixed Leather / Alcantara', 'Mixed Leather / Alcantara'),
+            ('Mixed Leather / Cloth', 'Mixed Leather / Cloth'),
+            ('Nappa Leather', 'Nappa Leather'),
+            ('Other', 'Other'),
+            ('Premium Leather', 'Premium Leather'),
+            ('Suede', 'Suede'),
+            ('Synthetic Leather', 'Synthetic Leather'),
+            ('Velour', 'Velour'),
+            ('Vinyl', 'Vinyl'),
+        ])
+        SEAT_MATERIAL_CHOICES = [('Other', 'Other')] + [choice for choice in SEAT_MATERIAL_CHOICES if choice[0] != 'Other']
+        return [('', '-- All Seat Materials --')] + SEAT_MATERIAL_CHOICES
+
+    @staticmethod
+    def get_interior_trim_choices():
+        """Static interior trim choices"""
+        INTERIOR_TRIM_CHOICES = sorted([
+            ('Aluminum', 'Aluminum'),
+            ('Brushed Aluminum', 'Brushed Aluminum'),
+            ('Carbon Fiber', 'Carbon Fiber'),
+            ('Carbon Fiber Look', 'Carbon Fiber Look'),
+            ('Chrome', 'Chrome'),
+            ('Gloss Wood', 'Gloss Wood'),
+            ('Leather Wrapped', 'Leather Wrapped'),
+            ('Matte Wood', 'Matte Wood'),
+            ('Mixed Materials', 'Mixed Materials'),
+            ('Open-Pore Wood', 'Open-Pore Wood'),
+            ('Other', 'Other'),
+            ('Piano Black', 'Piano Black'),
+            ('Satin Chrome', 'Satin Chrome'),
+            ('Wood Trim', 'Wood Trim'),
+        ])
+        INTERIOR_TRIM_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_TRIM_CHOICES if choice[0] != 'Other']
+        return [('', '-- All Interior Trims --')] + INTERIOR_TRIM_CHOICES
+
+    @staticmethod
+    def get_number_of_keys_choices():
+        """Static number of keys choices"""
+        return [('', '-- All Keys --'), ('1', '1 Key'), ('2', '2 Keys'), ('3', '3 Keys'), ('4+)', '4+ Keys')]
+
+    @staticmethod
+    def get_previous_owners_choices():
+        """Static previous owners choices"""
+        return [('', '-- All Owners --')] + list(Car.OWNERS_CHOICES)
+
+    @staticmethod
+    def get_fuel_economy_source_choices():
+        """Static fuel economy source choices"""
+        return [('', '-- All Sources --')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES)
+
+    @staticmethod
+    def get_fuel_economy_combined_choices():
+        """Static fuel economy combined choices"""
+        return [('', '-- All Economies --')] + list(Car.FUEL_ECONOMY_CHOICES)
+
+    @staticmethod
+    def get_value_source_choices():
+        """Static value source choices"""
+        return [('', '-- All Value Sources --')] + list(Car.VALUE_SOURCE_CHOICES)
+
+    @staticmethod
+    def get_features_choices():
+        """Static features choices for common car features"""
+        FEATURES_CHOICES = sorted([
+            ('ABS', 'ABS (Anti-lock Braking System)'),
+            ('Air Conditioning', 'Air Conditioning'),
+            ('Alloy Wheels', 'Alloy Wheels'),
+            ('Android Auto', 'Android Auto'),
+            ('Apple CarPlay', 'Apple CarPlay'),
+            ('Bluetooth', 'Bluetooth'),
+            ('Cruise Control', 'Cruise Control'),
+            ('Electric Windows', 'Electric Windows'),
+            ('GPS Navigation', 'GPS Navigation'),
+            ('Heated Seats', 'Heated Seats'),
+            ('Keyless Entry', 'Keyless Entry'),
+            ('Leather Seats', 'Leather Seats'),
+            ('Parking Sensors', 'Parking Sensors'),
+            ('Power Steering', 'Power Steering'),
+            ('Rear View Camera', 'Rear View Camera'),
+            ('Sunroof', 'Sunroof'),
+            ('USB Port', 'USB Port'),
+        ])
+        return [('', '-- All Features --')] + FEATURES_CHOICES
+>>>>>>> origin/main
 
     make = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=get_make_choices.__func__(),
         widget=forms.Select(attrs={
             'class': 'form-control'
         })
@@ -3785,7 +4419,7 @@ class CarSearchForm(forms.Form):
 
     model = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=get_model_choices.__func__(),
         widget=forms.Select(attrs={
             'class': 'form-control'
         })
@@ -3793,7 +4427,7 @@ class CarSearchForm(forms.Form):
 
     variant = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=get_variant_choices.__func__(),
         widget=forms.Select(attrs={
             'class': 'form-control'
         })
@@ -3801,16 +4435,73 @@ class CarSearchForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        try:
-            self.fields['make'].choices = self.get_make_choices()
-        except Exception:
-            self.fields['make'].choices = [('', '-- All Makes --')]
-
+        
+        # Get initial values for make/model/variant dropdowns
         selected_make = self.data.get('make') or self.initial.get('make')
         selected_model = self.data.get('model') or self.initial.get('model')
+<<<<<<< HEAD
 
         self.fields['model'].choices = self.get_model_choices(selected_make)
         self.fields['variant'].choices = self.get_variant_choices(selected_make, selected_model)
+=======
+        selected_variant = self.data.get('variant') or self.initial.get('variant')
+        
+        # Set choices for dynamic dropdowns
+        make_choices = self.get_make_choices()
+        model_choices = self.get_model_choices(selected_make)
+        variant_choices = self.get_variant_choices(selected_make, selected_model)
+        
+        # Add selected values to choices if they're not already there (for validation)
+        if selected_make and selected_make not in [choice[0] for choice in make_choices]:
+            make_choices.append((selected_make, selected_make))
+        if selected_model and selected_model not in [choice[0] for choice in model_choices]:
+            model_choices.append((selected_model, selected_model))
+        if selected_variant and selected_variant not in [choice[0] for choice in variant_choices]:
+            variant_choices.append((selected_variant, selected_variant))
+        
+        self.fields['make'].choices = make_choices
+        self.fields['model'].choices = model_choices
+        self.fields['variant'].choices = variant_choices
+        
+        # Add selected values to all other choice fields if they're not already there (for validation)
+        selected_values = {
+            'exterior_color': self.data.get('exterior_color') or self.initial.get('exterior_color'),
+            'interior_color': self.data.get('interior_color') or self.initial.get('interior_color'),
+            'seat_material': self.data.get('seat_material') or self.initial.get('seat_material'),
+            'interior_trim': self.data.get('interior_trim') or self.initial.get('interior_trim'),
+            'body_type': self.data.get('body_type') or self.initial.get('body_type'),
+            'doors': self.data.get('doors') or self.initial.get('doors'),
+            'fuel_type': self.data.get('fuel_type') or self.initial.get('fuel_type'),
+            'transmission': self.data.get('transmission') or self.initial.get('transmission'),
+            'condition': self.data.get('condition') or self.initial.get('condition'),
+            'fuel_economy_source': self.data.get('fuel_economy_source') or self.initial.get('fuel_economy_source'),
+            'fuel_economy_combined': self.data.get('fuel_economy_combined') or self.initial.get('fuel_economy_combined'),
+        }
+        
+        for field_name, selected_value in selected_values.items():
+            if selected_value and field_name in self.fields:
+                current_choices = [choice[0] for choice in self.fields[field_name].choices]
+                if selected_value not in current_choices:
+                    self.fields[field_name].choices.append((selected_value, selected_value))
+        
+        # Initialize static choices for other filters
+        self.fields['fuel_type'].choices = self.get_fuel_type_choices()
+        self.fields['transmission'].choices = self.get_transmission_choices()
+        self.fields['condition'].choices = self.get_condition_choices()
+        self.fields['body_type'].choices = self.get_body_type_choices()
+        self.fields['doors'].choices = self.get_doors_choices()
+        self.fields['seats'].choices = self.get_seats_choices()
+        self.fields['exterior_color'].choices = self.get_exterior_color_choices()
+        self.fields['interior_color'].choices = self.get_interior_color_choices()
+        self.fields['seat_material'].choices = self.get_seat_material_choices()
+        self.fields['interior_trim'].choices = self.get_interior_trim_choices()
+        self.fields['number_of_keys'].choices = self.get_number_of_keys_choices()
+        self.fields['previous_owners'].choices = self.get_previous_owners_choices()
+        self.fields['fuel_economy_source'].choices = self.get_fuel_economy_source_choices()
+        self.fields['fuel_economy_combined'].choices = self.get_fuel_economy_combined_choices()
+        self.fields['value_source'].choices = self.get_value_source_choices()
+        self.fields['features'].choices = self.get_features_choices()
+>>>>>>> origin/main
  
     current_year = timezone.now().year
  
@@ -4035,6 +4726,7 @@ class CarSearchForm(forms.Form):
         'class': 'form-control',
     }))
  
+<<<<<<< HEAD
     fuel_type = forms.ChoiceField(
         required=False,
         choices=[('', '-- All Fuel Types --')] + list(Car.FUEL_CHOICES),
@@ -4053,6 +4745,8 @@ class CarSearchForm(forms.Form):
         widget=forms.Select(attrs={'class': 'form-select'})
     )
  
+=======
+>>>>>>> origin/main
     ENGINE_SIZE_FROM_CHOICES = [('', '--- Engine Size from ---')] + list(Car.ENGINE_SIZE_CHOICES)
 
     engine_size_from = forms.ChoiceField(required=False, choices=ENGINE_SIZE_FROM_CHOICES, widget=forms.Select(attrs={
@@ -4064,6 +4758,7 @@ class CarSearchForm(forms.Form):
     engine_size_to = forms.ChoiceField(required=False, choices=ENGINE_SIZE_TO_CHOICES, widget=forms.Select(attrs={
         'class': 'form-control',
     }))
+<<<<<<< HEAD
  
     doors = forms.ChoiceField(
         required=False,
@@ -4294,6 +4989,9 @@ class CarSearchForm(forms.Form):
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
+=======
+    
+>>>>>>> origin/main
     FUEL_ECONOMY_FROM_CHOICES = [('', '--- Fuel Economy from ---')] + [
         (value, label) for value, label in Car.FUEL_ECONOMY_CHOICES if value
     ]
@@ -4313,10 +5011,103 @@ class CarSearchForm(forms.Form):
         choices=FUEL_ECONOMY_TO_CHOICES,
         widget=forms.Select(attrs={'class': 'form-control'})
     )
-
-   
-
     
+    fuel_type = forms.ChoiceField(
+        required=False,
+        choices=get_fuel_type_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    transmission = forms.ChoiceField(
+        required=False,
+        choices=get_transmission_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    condition = forms.ChoiceField(
+        required=False,
+        choices=get_condition_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    doors = forms.ChoiceField(
+        required=False,
+        choices=get_doors_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    body_type = forms.ChoiceField(
+        required=False,
+        choices=get_body_type_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    previous_owners = forms.CharField(
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    seats = forms.ChoiceField(
+        required=False,
+        choices=get_seats_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    exterior_color = forms.ChoiceField(
+        required=False,
+        choices=get_exterior_color_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    interior_color = forms.ChoiceField(
+        required=False,
+        choices=get_interior_color_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    seat_material = forms.ChoiceField(
+        required=False,
+        choices=get_seat_material_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    interior_trim = forms.ChoiceField(
+        required=False,
+        choices=get_interior_trim_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    number_of_keys = forms.ChoiceField(
+        required=False,
+        choices=get_number_of_keys_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    fuel_economy_source = forms.ChoiceField(
+        required=False,
+        choices=get_fuel_economy_source_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    fuel_economy_combined = forms.ChoiceField(
+        required=False,
+        choices=get_fuel_economy_combined_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+ 
+    value_source = forms.ChoiceField(
+        required=False,
+        choices=get_value_source_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    
+    features = forms.ChoiceField(
+        required=False,
+        choices=get_features_choices.__func__(),
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
+
 class ReportForm(forms.ModelForm):
     class Meta:
         model = Report
@@ -4330,6 +5121,63 @@ class ReportForm(forms.ModelForm):
 # New Forms for Features #5, #6, #7, #8
 
 class SavedSearchForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        
+        # Set choices for dropdown fields using the same logic as CarSearchForm
+        self.fields['make'].choices = CarSearchForm.get_make_choices()
+        self.fields['fuel_type'].choices = CarSearchForm.get_fuel_type_choices()
+        self.fields['transmission'].choices = CarSearchForm.get_transmission_choices()
+        self.fields['condition'].choices = CarSearchForm.get_condition_choices()
+        self.fields['body_type'].choices = CarSearchForm.get_body_type_choices()
+        self.fields['features'].choices = CarSearchForm.get_features_choices()
+        
+        # Set year choices
+        current_year = timezone.now().year
+        self.fields['year_from'].choices = [('', '--- Year from ---')] + [(year, str(year)) for year in range(current_year, 1989, -1)]
+        self.fields['year_to'].choices = [('', '--- Year to ---')] + [(year, str(year)) for year in range(current_year, 1989, -1)]
+        
+        # Set price choices
+        price_choices = [
+            ('', '--- Price ---'),
+            ('5000000', '5,000,000'),
+            ('5500000', '5,500,000'),
+            ('6000000', '6,000,000'),
+            ('6500000', '6,500,000'),
+            ('7000000', '7,000,000'),
+            ('7500000', '7,500,000'),
+            ('8000000', '8,000,000'),
+            ('8500000', '8,500,000'),
+            ('9000000', '9,000,000'),
+            ('9500000', '9,500,000'),
+            ('10000000', '10,000,000'),
+            ('15000000', '15,000,000'),
+            ('20000000', '20,000,000'),
+            ('25000000', '25,000,000'),
+            ('30000000', '30,000,000'),
+        ]
+        self.fields['price_from'].choices = price_choices
+        self.fields['price_to'].choices = price_choices
+        
+        # Set mileage choices
+        mileage_choices = [
+            ('', '--- Mileage ---'),
+            ('10000', '10,000 km'),
+            ('20000', '20,000 km'),
+            ('30000', '30,000 km'),
+            ('40000', '40,000 km'),
+            ('50000', '50,000 km'),
+            ('60000', '60,000 km'),
+            ('70000', '70,000 km'),
+            ('80000', '80,000 km'),
+            ('90000', '90,000 km'),
+            ('100000', '100,000 km'),
+            ('150000', '150,000 km'),
+            ('200000', '200,000 km'),
+        ]
+        self.fields['mileage_from'].choices = mileage_choices
+        self.fields['mileage_to'].choices = mileage_choices
+
     class Meta:
         model = SavedSearch
         fields = ('name', 'make', 'model', 'year_from', 'year_to', 'price_from', 'price_to',
@@ -4341,20 +5189,20 @@ class SavedSearchForm(forms.ModelForm):
                 'class': 'form-control',
                 'placeholder': 'Name your search (e.g., Toyota under 500k)'
             }),
-            'make': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Make'}),
+            'make': forms.Select(attrs={'class': 'form-select'}),
             'model': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Model'}),
-            'year_from': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'From year'}),
-            'year_to': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'To year'}),
-            'price_from': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'From price'}),
-            'price_to': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'To price'}),
-            'mileage_from': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'From mileage'}),
-            'mileage_to': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'To mileage'}),
+            'year_from': forms.Select(attrs={'class': 'form-select'}),
+            'year_to': forms.Select(attrs={'class': 'form-select'}),
+            'price_from': forms.Select(attrs={'class': 'form-select'}),
+            'price_to': forms.Select(attrs={'class': 'form-select'}),
+            'mileage_from': forms.Select(attrs={'class': 'form-select'}),
+            'mileage_to': forms.Select(attrs={'class': 'form-select'}),
             'fuel_type': forms.Select(attrs={'class': 'form-select'}),
             'transmission': forms.Select(attrs={'class': 'form-select'}),
             'condition': forms.Select(attrs={'class': 'form-select'}),
             'color': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Color'}),
             'body_type': forms.Select(attrs={'class': 'form-select'}),
-            'features': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Comma-separated features'}),
+            'features': forms.Select(attrs={'class': 'form-select'}),
             'alert_on_new': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'alert_on_price_drop': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'price_drop_percentage': forms.NumberInput(attrs={'class': 'form-control'}),
