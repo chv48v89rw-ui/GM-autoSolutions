@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Owner login - GM autoSolutions{% endblock %}
+
+{% block extra_css %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-4 col-md-6">
+            <div class="card">
+                <div class="card-header text-center">
+                    <h1 class="h4 mb-0">Owner login</h1>
+                </div>
+                <div class="card-body p-4">
+                    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+                    <form method="post" autocomplete="off">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label" for="owner-username">Username</label>
+                            <input type="text" name="username" id="owner-username" class="form-control" autocomplete="username" required autofocus>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="owner-password">Password</label>
+                            <input type="password" name="password" id="owner-password" class="form-control" autocomplete="current-password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Sign in</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

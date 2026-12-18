@@ -117,7 +117,7 @@
                             {% if dealership.website %}
                                 <p>
                                     <strong>Website:</strong><br>
-                                    <a href="{{ dealership.website }}" target="_blank" rel="noopener noreferrer" onclick="trackClick('website')" class="btn btn-website btn-sm mt-1">Visit Website</a>
+                                    <a href="{{ dealership.website }}" target="_blank" rel="noopener noreferrer" onclick="trackDealershipClick('{% url 'track_dealership_click' dealership.id %}', 'website')" class="btn btn-website btn-sm mt-1">Visit Website</a>
                                 </p>
                             {% endif %}
                         </div>

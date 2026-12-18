@@ -18,7 +18,6 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Custom Styles for 60/30/10 Color Scheme -->
     <style>
         :root {
@@ -651,9 +650,9 @@
                 padding: 0.75rem;
             }
 
-            /* Container padding */
+            /* Container padding (must be >= the row's negative gutter margin) */
             .container {
-                padding: 0 0.5rem;
+                padding: 0 0.75rem;
             }
 
             /* Image responsiveness */
@@ -728,22 +727,108 @@
             border-color: rgba(26, 188, 156, 0.25);
             border-right-color: var(--accent-teal);
         }
-        .quick-links a {
-            color: #212529;        /* dark grey instead of blue */
-            text-decoration: none; /* removes underline */
+        footer .quick-links a {
+            color: var(--primary-white);
+            text-decoration: none;
         }
 
-        .quick-links a:hover {
-            color: #000;
+        footer .quick-links a:hover {
+            color: var(--accent-teal);
             text-decoration: underline;
         }
 
-        footer {
-            padding: 50px 0;
+        footer ul {
+            list-style: none;
+            padding-left: 0;
         }
+
+        footer li {
+            margin-bottom: 0.4rem;
+        }
+
+        /* Cookie consent banner */
+        .cookie-banner {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 10000;
+            background-color: var(--primary-black);
+            color: var(--primary-white);
+            border-top: 3px solid var(--accent-teal);
+            box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
+            padding: 1rem 0;
+        }
+
+        .cookie-banner[hidden] {
+            display: none;
+        }
+
+        .cookie-banner-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem 2rem;
+            flex-wrap: wrap;
+        }
+
+        .cookie-banner-text {
+            flex: 1 1 320px;
+            margin: 0;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .cookie-banner-text strong {
+            color: var(--accent-teal);
+        }
+
+        .cookie-banner-text a {
+            color: var(--accent-teal);
+            text-decoration: underline;
+        }
+
+        .cookie-banner-actions {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .cookie-banner-actions .btn {
+            min-width: 120px;
+            font-weight: 600;
+        }
+
+        .cookie-banner .btn-cookie-accept {
+            background-color: var(--accent-teal) !important;
+            border-color: var(--accent-teal) !important;
+            color: var(--primary-white) !important;
+        }
+
+        .cookie-banner .btn-cookie-decline {
+            background-color: transparent !important;
+            border: 2px solid var(--primary-white) !important;
+            color: var(--primary-white) !important;
+        }
+
+        .cookie-banner .btn-cookie-decline:hover {
+            background-color: var(--primary-white) !important;
+            color: var(--primary-black) !important;
+        }
+
+        @media (max-width: 576px) {
+            .cookie-banner-actions {
+                width: 100%;
+            }
+
+            .cookie-banner-actions .btn {
+                flex: 1;
+            }
+        }
+
         .ai-chat-bubble {
             position: fixed;
-            bottom: 25px;
+            bottom: calc(25px + var(--cookie-banner-h, 0px));
             right: 25px;
 
             min-width: 150px;
@@ -796,9 +881,7 @@
 
         .footer-bottom {
             text-align: center;
-            border-top: 1px solid #ddd;
-            padding-top: 20px;
-            margin-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
         }
 
         @media (max-width: 991px) {
@@ -906,58 +989,80 @@
     </main>
 
     <!-- Footer -->
-    <div class="row">
-    <div class="col-12 col-md-6 col-lg-3 mb-4">
-        <h5 class="text-decoration-underline">About GM autoSolutions</h5>
-        <p>Kenya's leading online car marketplace connecting buyers and dealerships.</p>
-    </div>
+    <footer>
+        <div class="container">
+            <div class="row">
+                <div class="col-12 col-md-6 col-lg-3 mb-4">
+                    <h5>About GM autoSolutions</h5>
+                    <p>Kenya's leading online car marketplace connecting buyers and dealerships.</p>
+                </div>
 
-    <div class="col-12 col-md-6 col-lg-3 mb-4 quick-links">
-            <h5 class="text-decoration-underline">Quick Links</h5>
-            <ul>
-                <li><a href="/">Home</a></li>
-                <li><a href="/terms/">Terms & Conditions</a></li>
-                <li><a href="/privacy/">Privacy Policy</a></li>
+                <div class="col-12 col-md-6 col-lg-3 mb-4 quick-links">
+                    <h5>Quick Links</h5>
+                    <ul>
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/terms/">Terms &amp; Conditions</a></li>
+                        <li><a href="/privacy/">Privacy Policy</a></li>
+                        {% if user.is_authenticated and user.profile.user_type == 'dealership' or user.is_authenticated and user.profile.user_type == 'buyer' %}
+                            <li><a href="/cars/">Browse Cars</a></li>
+                            <li><a href="/dealerships/">Find Dealerships</a></li>
+                            <li><a href="/report/">Report an Issue</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
 
-            {% if user.profile and user.profile.user_type == 'dealership' or user.profile.user_type == 'buyer' %}
-                
-                <li><a href="/cars/">Browse Cars</a></li>
-                <li><a href="/dealerships/">Find Dealerships</a></li>
-                <li><a href="/report/">Report an Issue</a></li>
-            {% endif %}
-        </ul>
-    </div>
+                {% if user.is_authenticated and user.profile.user_type == 'dealership' %}
+                <div class="col-12 col-md-6 col-lg-3 mb-4 quick-links">
+                    <h5>For Dealerships</h5>
+                    <ul>
+                        <li><a href="/dashboard/dealership/">Manage Listings</a></li>
+                        <li><a href="/pricing/">Pricing Plans</a></li>
+                    </ul>
+                </div>
+                {% endif %}
 
-    {% if user.profile and user.profile.user_type == 'dealership' %}
-    <div class="col-12 col-md-6 col-lg-3 mb-4 quick-links">
-        <h5 class="text-decoration-underline">For Dealerships</h5>
-        <ul>
-            <li><a href="/dealership-register/">Register Your Business</a></li>
-            <li><a href="/dashboard/dealership/">Manage Listings</a></li>
-            <li><a href="/pricing/">Pricing Plans</a></li>
-        </ul>
-    </div>
-    {% endif %}
-
-    <div class="col-12 col-md-6 col-lg-3 mb-4">
-        <h5 class="text-decoration-underline">Contact Info</h5>
-        <p>📞 +254 710926895</p>
-        <p>📍 Nairobi, Kenya</p>
-        <p><strong>For Issues:</strong><br>
-        <a href="mailto:autogmsolutions@gmail.com">autogmsolutions@gmail.com</a></p>
-    </div>
-</div>
+                <div class="col-12 col-md-6 col-lg-3 mb-4">
+                    <h5>Contact Info</h5>
+                    <p>📞 +254 710926895</p>
+                    <p>📍 Nairobi, Kenya</p>
+                    <p><strong>For Issues:</strong><br>
+                    <a href="mailto:autogmsolutions@gmail.com">autogmsolutions@gmail.com</a></p>
+                </div>
+            </div>
             <div class="footer-bottom">
                 <p>&copy; 2026 GM autoSolutions. All rights reserved.</p>
             </div>
         </div>
     </footer>
 
+    <!-- Cookie consent banner -->
+    <div id="cookieBanner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookie consent" hidden>
+        <div class="container cookie-banner-inner">
+            <p class="cookie-banner-text">
+                <strong>We use cookies.</strong>
+                We use essential cookies to keep you signed in and the site working, and optional cookies to remember your preferences.
+                Read our <a href="{% url 'privacy' %}">Privacy Policy</a>.
+            </p>
+            <div class="cookie-banner-actions">
+                <button type="button" class="btn btn-cookie-decline" id="cookieDecline">Essential only</button>
+                <button type="button" class="btn btn-cookie-accept" id="cookieAccept">Accept all</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap JS -->
     <script src="/static/js/bootstrap.bundle.min.js"></script>
     <script id="car_hierarchy_data" type="application/json">{{ car_hierarchy_json|default:'{}'|safe }}</script>
     <script>
         const CAR_HIERARCHY = JSON.parse(document.getElementById('car_hierarchy_data').textContent || '{}');
+
+        function trackDealershipClick(url, clickType) {
+            fetch(`${url}?type=${encodeURIComponent(clickType)}`)
+                .then(response => {
+                    if (!response.ok) console.error('Click tracking failed:', response.status);
+                })
+                .catch(error => console.error('Click tracking failed:', error));
+        }
 
         function buildOptions(options, selectedValue, placeholder) {
             const fragment = document.createDocumentFragment();
@@ -1111,11 +1216,11 @@
                 chatBubble.style.bottom = 'auto';
             });
 
-            chatBubble.addEventListener('pointerup', function (event) {
-
             chatBubble.addEventListener('dragstart', function (event) {
                 event.preventDefault();
             });
+
+            chatBubble.addEventListener('pointerup', function (event) {
                 window.clearTimeout(holdTimer);
                 holdTimer = null;
                 isDragging = false;
@@ -1138,6 +1243,40 @@
                 }
             });
         });
+    </script>
+    <script>
+        (function () {
+            const COOKIE_NAME = 'gm_cookie_consent';
+            const banner = document.getElementById('cookieBanner');
+            if (!banner) return;
+
+            const getConsent = () => {
+                const match = document.cookie.match(new RegExp('(?:^|; )' + COOKIE_NAME + '=([^;]*)'));
+                return match ? decodeURIComponent(match[1]) : null;
+            };
+
+            const setBannerHeight = (height) => {
+                document.documentElement.style.setProperty('--cookie-banner-h', height + 'px');
+            };
+
+            const setConsent = (value) => {
+                const secure = location.protocol === 'https:' ? '; Secure' : '';
+                document.cookie = COOKIE_NAME + '=' + value + '; max-age=' + (60 * 60 * 24 * 365) + '; path=/; SameSite=Lax' + secure;
+                banner.hidden = true;
+                setBannerHeight(0);
+                document.dispatchEvent(new CustomEvent('cookieconsent', { detail: { consent: value } }));
+            };
+
+            if (getConsent()) return;
+
+            banner.hidden = false;
+            setBannerHeight(banner.offsetHeight);
+            window.addEventListener('resize', () => {
+                if (!banner.hidden) setBannerHeight(banner.offsetHeight);
+            });
+            document.getElementById('cookieAccept').addEventListener('click', () => setConsent('all'));
+            document.getElementById('cookieDecline').addEventListener('click', () => setConsent('essential'));
+        })();
     </script>
     {% block extra_js %}{% endblock %}
 </body>

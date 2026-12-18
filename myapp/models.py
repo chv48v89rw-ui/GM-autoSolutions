@@ -52,6 +52,7 @@ class UserProfile(models.Model):
 
     is_verified = models.BooleanField(default=False)
     otp_code = models.CharField(max_length=6, blank=True, null=True)
+    last_seen = models.DateTimeField(null=True, blank=True, db_index=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -551,9 +552,10 @@ class DealershipClick(models.Model):
         ('phone', 'Phone Number Click'),
         ('email', 'Email Click'),
         ('website', 'Website Visit'),
+        ('whatsapp', 'WhatsApp Click'),
         ('directions', 'Directions Click'),
         ('car_view', 'Car Detail View'),
-        ('contact', 'Contact Form Submission'),
+        ('contact', 'Contact Page Click'),
     ]
     
     dealership = models.ForeignKey(Dealership, on_delete=models.CASCADE, related_name='clicks')

@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Owner dashboard - GM autoSolutions{% endblock %}
+
+{% block extra_css %}
+<meta name="robots" content="noindex, nofollow">
+<style>
+    .stat-card { background: #fff; border: 1px solid #dfe7e5; border-radius: 12px; padding: 1rem 1.1rem; height: 100%; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: #155e52; line-height: 1.2; }
+    .stat-label { color: #49565a; font-size: .95rem; }
+    .stat-sub { color: #6b777a; font-size: .8rem; margin-top: .25rem; }
+    .attention-card { border-left: 4px solid #1abc9c; }
+    .attention-card.has-items { border-left-color: #e67e22; }
+    .owner-table th { font-weight: 600; white-space: nowrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-2">
+        <div>
+            <h1 class="h2 mb-1">Owner dashboard</h1>
+            <p class="text-muted mb-0">Updated {{ generated_at|date:"M j, Y H:i" }} · {{ request.user.username }}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" href="{% url 'admin_dashboard' %}">Approvals &amp; moderation</a>
+            <a class="btn btn-outline-secondary" href="/admin/">Django admin</a>
+            <a class="btn btn-outline-secondary" href="{% url 'owner_dashboard' %}">Refresh</a>
+            <form method="post" action="{% url 'owner_logout' %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Log out</button></form>
+        </div>
+    </div>
+
+    <h2 class="h5 mt-4">Needs your attention {% if attention_total %}<span class="badge bg-warning text-dark">{{ attention_total }}</span>{% endif %}</h2>
+    <div class="row g-3">
+        <div class="col-6 col-lg"><div class="stat-card attention-card {% if attention.dealerships %}has-items{% endif %}"><div class="stat-value">{{ attention.dealerships }}</div><div class="stat-label">Dealerships to approve</div></div></div>
+        <div class="col-6 col-lg"><div class="stat-card attention-card {% if attention.listings %}has-items{% endif %}"><div class="stat-value">{{ attention.listings }}</div><div class="stat-label">Listings to review</div></div></div>
+        <div class="col-6 col-lg"><div class="stat-card attention-card {% if attention.reports %}has-items{% endif %}"><div class="stat-value">{{ attention.reports }}</div><div class="stat-label">Open reports</div></div></div>
+        <div class="col-6 col-lg"><div class="stat-card attention-card {% if attention.reviews %}has-items{% endif %}"><div class="stat-value">{{ attention.reviews }}</div><div class="stat-label">Reviews to approve</div></div></div>
+        <div class="col-6 col-lg"><div class="stat-card attention-card {% if attention.subscriptions %}has-items{% endif %}"><div class="stat-value">{{ attention.subscriptions }}</div><div class="stat-label">Subscription requests</div></div></div>
+    </div>
+
+    <h2 class="h5 mt-4">Who is active</h2>
+    <div class="row g-3">
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ people.now_buyers|add:people.now_dealers }}</div><div class="stat-label">Signed-in now</div><div class="stat-sub">{{ people.now_buyers }} customers · {{ people.now_dealers }} dealerships (last 15 min)</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ people.day_buyers|add:people.day_dealers }}</div><div class="stat-label">Signed-in, last 24 hours</div><div class="stat-sub">{{ people.day_buyers }} customers · {{ people.day_dealers }} dealerships</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ people.week_users }}</div><div class="stat-label">Signed-in, last 7 days</div><div class="stat-sub">Customers and dealerships</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ views.visitors_now }}</div><div class="stat-label">Visitors browsing cars now</div><div class="stat-sub">{{ views.visitors_24h }} in 24h · {{ views.visitors_7d }} in 7 days</div></div></div>
+    </div>
+    <p class="small text-muted mt-2 mb-0">Signed-in activity is recorded at most every 5 minutes. Visitors are counted by unique IP address and only when they open a car page, so shared networks count as one.</p>
+
+    <h2 class="h5 mt-4">Customers &amp; dealerships</h2>
+    <div class="row g-3">
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ people.buyers|intcomma }}</div><div class="stat-label">Registered customers</div><div class="stat-sub">+{{ people.buyers_new_7d }} in 7 days · +{{ people.buyers_new_30d }} in 30 days</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ dealerships.total|intcomma }}</div><div class="stat-label">Dealerships</div><div class="stat-sub">+{{ dealerships.new_7d }} in 7 days · +{{ dealerships.new_30d }} in 30 days</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ dealerships.approved|intcomma }}</div><div class="stat-label">Approved dealerships</div><div class="stat-sub">{{ dealerships.verified }} verified · {{ dealerships.premium }} premium</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ dealerships.pending|intcomma }}</div><div class="stat-label">Awaiting approval</div></div></div>
+    </div>
+
+    <h2 class="h5 mt-4">Listings &amp; engagement</h2>
+    <div class="row g-3">
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ cars.live|intcomma }}</div><div class="stat-label">Live listings</div><div class="stat-sub">{{ cars.total }} total · {{ cars.sold }} sold</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ cars.new_7d }}</div><div class="stat-label">New listings, 7 days</div><div class="stat-sub">{{ cars.new_30d }} in 30 days</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ views.today|intcomma }}</div><div class="stat-label">Car page views today</div><div class="stat-sub">{{ views.week|intcomma }} in 7 days · {{ views.month|intcomma }} in 30 days</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ enquiries.total|intcomma }}</div><div class="stat-label">Enquiries</div><div class="stat-sub">{{ enquiries.new_7d }} in 7 days · {{ enquiries.unanswered }} unanswered</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ favorites|intcomma }}</div><div class="stat-label">Saved cars</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-value">{{ chat_messages_today }}</div><div class="stat-label">AI chat messages today</div></div></div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-lg-6">
+            <h2 class="h5">Most viewed cars (7 days)</h2>
+            <div class="table-responsive"><table class="table table-sm owner-table">
+                <thead><tr><th>Car</th><th>Dealership</th><th class="text-end">Views</th></tr></thead>
+                <tbody>
+                {% for car in top_cars %}<tr><td><a href="{% url 'car_detail' car.id %}">{{ car.title }}</a></td><td>{{ car.dealership.company_name }}</td><td class="text-end">{{ car.recent_views }}</td></tr>
+                {% empty %}<tr><td colspan="3" class="text-muted">No car views in the last 7 days.</td></tr>{% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+        <div class="col-lg-6">
+            <h2 class="h5">Latest sign-ups</h2>
+            <div class="table-responsive"><table class="table table-sm owner-table">
+                <thead><tr><th>User</th><th>Type</th><th>Joined</th></tr></thead>
+                <tbody>
+                {% for p in recent_signups %}<tr><td>{{ p.user.username }}</td><td>{{ p.get_user_type_display }}</td><td>{{ p.created_at|date:"M j, H:i" }}</td></tr>
+                {% empty %}<tr><td colspan="3" class="text-muted">No sign-ups yet.</td></tr>{% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+        <div class="col-lg-6">
+            <h2 class="h5">Latest enquiries</h2>
+            <div class="table-responsive"><table class="table table-sm owner-table">
+                <thead><tr><th>From</th><th>About</th><th>Sent</th><th>Replied</th></tr></thead>
+                <tbody>
+                {% for e in recent_enquiries %}<tr><td>{{ e.buyer_name }}</td><td>{{ e.car.title|default:"General" }}</td><td>{{ e.created_at|date:"M j, H:i" }}</td><td>{% if e.responded_at %}Yes{% else %}No{% endif %}</td></tr>
+                {% empty %}<tr><td colspan="4" class="text-muted">No enquiries yet.</td></tr>{% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+        <div class="col-lg-6">
+            <h2 class="h5">Latest listings</h2>
+            <div class="table-responsive"><table class="table table-sm owner-table">
+                <thead><tr><th>Car</th><th>Dealership</th><th>Added</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for car in recent_listings %}<tr><td><a href="{% url 'car_detail' car.id %}">{{ car.title }}</a></td><td>{{ car.dealership.company_name }}</td><td>{{ car.created_at|date:"M j, H:i" }}</td><td>{% if car.is_sold %}Sold{% elif car.is_approved %}Live{% elif car.submitted_for_review %}In review{% else %}Draft{% endif %}</td></tr>
+                {% empty %}<tr><td colspan="4" class="text-muted">No listings yet.</td></tr>{% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

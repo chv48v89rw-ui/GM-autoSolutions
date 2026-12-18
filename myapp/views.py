@@ -2,7 +2,7 @@ import random
 import json
 from decimal import Decimal
 import logging
-import traceback
+
 
 
 
@@ -16,7 +16,7 @@ from django.contrib import messages
 from django.db.models import Q, Avg, Exists, OuterRef, FloatField, Count, Sum
 from django.db.models.functions import Cast
 from django.views.decorators.http import require_http_methods
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.utils import timezone
 from django.core.mail import send_mail
 from datetime import timedelta
@@ -32,6 +32,7 @@ from .forms import (UserRegistrationForm, BuyerUserForm, UserProfileForm, Dealer
                     ReportForm, SavedSearchForm, ComparisonForm, NotificationPreferenceForm)
 from django.conf import settings
 from .utils import geocode_address, haversine_distance
+from .analytics import dealership_analytics_data, dealership_metric_data
 
 from django.views.decorators.csrf import csrf_exempt
 
@@ -42,204 +43,10 @@ from django.views.decorators.csrf import csrf_exempt
 
 # Email verification removed: send_verification_email no longer used
 
-MAX_TASK_TOKEN_BUDGET = 850
-
-TASK_TOKEN_BUDGETS = {
-    'greeting': 100,
-    'thank_you': 100,
-    'yes_no_question': 150,
-    'simple_car_fact': 200,
-    'vehicle_specification': 250,
-    'price_enquiry': 250,
-    'vehicle_availability': 300,
-    'explain_car_feature': 350,
-    'website_help': 350,
-    'faq': 350,
-    'dealership_search': 400,
-    'vehicle_search': 450,
-    'general_automotive_knowledge': 500,
-    'car_recommendation': 600,
-    'safety_features': 600,
-    'technology_features': 600,
-    'financing_advice': 650,
-    'insurance_advice': 650,
-    'maintenance_advice': 700,
-    'ownership_costs': 700,
-    'fuel_economy_advice': 700,
-    'family_car_recommendation': 750,
-    'first_car_recommendation': 750,
-    'off_road_recommendation': 750,
-    'diesel_vs_petrol': 800,
-    'electric_vs_hybrid': 800,
-    'buying_advice': 850,
-    'market_trends': 850,
-    'brand_comparison': 900,
-    'engine_comparison': 900,
-    'detailed_vehicle_review': 950,
-    'ai_buying_guide': 950,
-    'compare_2_vehicles': 1000,
-    'compare_3_vehicles': 1000,
-    'luxury_vehicle_comparison': 1000,
-    'suv_comparison': 1000,
-}
-
-
-def infer_task_token_budget(message):
-    """Infer a task-aware token budget from the user's message intent."""
-    text = (message or '').lower()
-
-    if not text:
-        return 400
-
-    def capped(task_key):
-        return min(TASK_TOKEN_BUDGETS[task_key], MAX_TASK_TOKEN_BUDGET)
-
-    if any(keyword in text for keyword in ['hello', 'hi there', 'hey', 'good morning', 'good evening']):
-        return capped('greeting')
-
-    if any(keyword in text for keyword in ['thank you', 'thanks', 'goodbye', 'bye']):
-        return capped('thank_you')
-
-    if re.search(r'\b(yes|no)\b', text) and len(text.split()) <= 8:
-        return capped('yes_no_question')
-
-    if any(keyword in text for keyword in ['price', 'how much', 'cost', 'budget']):
-        if 'available' in text or 'stock' in text or 'in stock' in text:
-            return capped('vehicle_availability')
-        return capped('price_enquiry')
-
-    if any(keyword in text for keyword in ['available', 'in stock', 'stock', 'still available']):
-        return capped('vehicle_availability')
-
-    if any(keyword in text for keyword in ['feature', 'sunroof', 'power steering', 'memory seats', 'seat material', 'audio', 'parking sensor', 'airbag']):
-        return capped('explain_car_feature')
-
-    if any(keyword in text for keyword in ['website', 'help', 'how do i', 'login', 'navigation']):
-        return capped('website_help')
-
-    if any(keyword in text for keyword in ['faq', 'common question', 'frequently asked']):
-        return capped('faq')
-
-    if any(keyword in text for keyword in ['dealership', 'dealer near', 'find a dealer', 'dealer search']):
-        return capped('dealership_search')
-
-    if any(keyword in text for keyword in ['search', 'find a car', 'looking for', 'vehicle search']):
-        return capped('vehicle_search')
-
-    if any(keyword in text for keyword in ['recommend', 'recommendation', 'best car', 'which car should i buy']):
-        if any(keyword in text for keyword in ['family', 'family car']):
-            return capped('family_car_recommendation')
-        if any(keyword in text for keyword in ['first car', 'starter car']):
-            return capped('first_car_recommendation')
-        if any(keyword in text for keyword in ['off-road', '4x4', '4wd', 'off road']):
-            return capped('off_road_recommendation')
-        return capped('car_recommendation')
-
-    if any(keyword in text for keyword in ['safety', 'airbag', 'abs', 'traction', 'brake assist']):
-        return capped('safety_features')
-
-    if any(keyword in text for keyword in ['technology', 'apple carplay', 'android auto', 'camera', 'screen', 'connected']):
-        return capped('technology_features')
-
-    if any(keyword in text for keyword in ['finance', 'financing', 'loan', 'payment plan']):
-        return capped('financing_advice')
-
-    if any(keyword in text for keyword in ['insurance', 'premium', 'cover']):
-        return capped('insurance_advice')
-
-    if any(keyword in text for keyword in ['maintenance', 'service', 'repair', 'running cost']):
-        return capped('maintenance_advice')
-
-    if any(keyword in text for keyword in ['ownership cost', 'total cost', 'fuel cost', 'operating cost']):
-        return capped('ownership_costs')
-
-    if any(keyword in text for keyword in ['fuel economy', 'km/l', 'mpg', 'running cost']):
-        return capped('fuel_economy_advice')
-
-    if any(keyword in text for keyword in ['diesel vs petrol', 'petrol vs diesel', 'diesel or petrol']):
-        return capped('diesel_vs_petrol')
-
-    if any(keyword in text for keyword in ['electric vs hybrid', 'hybrid vs electric', 'electric or hybrid']):
-        return capped('electric_vs_hybrid')
-
-    if any(keyword in text for keyword in ['buying advice', 'should i buy', 'buying guide']):
-        return capped('buying_advice')
-
-    if any(keyword in text for keyword in ['market trend', 'market trends', 'used car market']):
-        return capped('market_trends')
-
-    if any(keyword in text for keyword in ['brand comparison', 'compare brands', 'vs toyota', 'vs bmw']):
-        return capped('brand_comparison')
-
-    if any(keyword in text for keyword in ['engine comparison', 'engine power', 'torque comparison']):
-        return capped('engine_comparison')
-
-    if any(keyword in text for keyword in ['review', 'detailed review', 'full review']):
-        return capped('detailed_vehicle_review')
-
-    if any(keyword in text for keyword in ['compare', 'comparison']):
-        if re.search(r'\b(three|3)\b', text) or re.search(r'\bcompare\s+3\b', text):
-            return capped('compare_3_vehicles')
-        if re.search(r'\b(two|2)\b', text) or re.search(r'\bvs\b', text):
-            return capped('compare_2_vehicles')
-        return capped('compare_2_vehicles')
-
-    if any(keyword in text for keyword in ['luxury', 'premium', 'executive']):
-        return capped('luxury_vehicle_comparison')
-
-    if any(keyword in text for keyword in ['suv', 'crossover']):
-        return capped('suv_comparison')
-
-    if any(keyword in text for keyword in ['specification', 'specs', 'trim', 'engine size', 'fuel economy', 'seats', 'doors']):
-        return capped('vehicle_specification')
-
-    if any(keyword in text for keyword in ['fact', 'is a', 'what is a', 'how many']):
-        return capped('simple_car_fact')
-
-    return min(TASK_TOKEN_BUDGETS['general_automotive_knowledge'], MAX_TASK_TOKEN_BUDGET)
-
-
 def apply_car_filters(cars, form):
     """Apply shared car search filters to a queryset."""
     if not form.is_valid():
         return cars
-
-    # Handle range filters (AutoTrader-style)
-    if form.cleaned_data.get('price_range'):
-        price_range = form.cleaned_data['price_range']
-        if '-' in price_range:
-            parts = price_range.split('-')
-            if len(parts) == 2:
-                price_min = parts[0].strip()
-                price_max = parts[1].strip()
-                if price_min:
-                    form.cleaned_data['price_from'] = int(price_min)
-                if price_max:
-                    form.cleaned_data['price_to'] = int(price_max)
-    
-    if form.cleaned_data.get('mileage_range'):
-        mileage_range = form.cleaned_data['mileage_range']
-        if '-' in mileage_range:
-            parts = mileage_range.split('-')
-            if len(parts) == 2:
-                mileage_min = parts[0].strip()
-                mileage_max = parts[1].strip()
-                if mileage_min:
-                    form.cleaned_data['mileage_from'] = int(mileage_min)
-                if mileage_max:
-                    form.cleaned_data['mileage_to'] = int(mileage_max)
-    
-    if form.cleaned_data.get('year_range'):
-        year_range = form.cleaned_data['year_range']
-        if '-' in year_range:
-            parts = year_range.split('-')
-            if len(parts) == 2:
-                year_min = parts[0].strip()
-                year_max = parts[1].strip()
-                if year_min:
-                    form.cleaned_data['year_from'] = int(year_min)
-                if year_max:
-                    form.cleaned_data['year_to'] = int(year_max)
 
     if form.cleaned_data.get('make'):
         cars = cars.filter(make__icontains=form.cleaned_data['make'])
@@ -705,309 +512,52 @@ def dealership_dashboard(request):
     return render(request, 'dealership_dashboard.html', context)
 
 
-def get_dealership_analytics_context(dealership):
-    """Build the dealership analytics KPI and statistics payload used across the analytics screens."""
-    cars = dealership.cars.select_related('dealership').all()
-    cars_qs = cars
-    total_listings = cars_qs.count()
-    active_listings = cars_qs.filter(is_approved=True, is_sold=False).count()
-    draft_listings = cars_qs.filter(is_approved=False, submitted_for_review=False).count()
-    sold_vehicles = cars_qs.filter(is_sold=True).count()
-    inventory_value = round(float(cars_qs.aggregate(total=Sum('price'))['total'] or 0), 2)
-    avg_vehicle_price = round(float(cars_qs.aggregate(avg_price=Avg('price'))['avg_price'] or 0), 2)
-    avg_days_on_market = 0
-    if total_listings:
-        day_deltas = []
-        for car in cars_qs:
-            delta = timezone.now() - car.created_at
-            day_deltas.append(max(delta.days, 1))
-        avg_days_on_market = round(sum(day_deltas) / len(day_deltas), 1)
+METRIC_PAGES = [
+    ('traffic', 'Traffic and enquiries'),
+    ('make-distribution', 'Vehicle makes'),
+    ('lead-sources', 'Recorded interaction clicks'),
+    ('fuel-types', 'Fuel types'),
+    ('body-types', 'Body types'),
+    ('transmissions', 'Transmissions'),
+    ('conditions', 'Vehicle conditions'),
+    ('top-vehicles', 'Most viewed vehicles'),
+]
 
-    car_views_qs = CarView.objects.filter(car__dealership=dealership)
-    total_car_views = car_views_qs.count()
-    unique_visitors = 0
-    if total_car_views:
-        visitor_keys = set()
-        for row in car_views_qs.values('user_id', 'ip_address'):
-            visitor_keys.add((row['user_id'] or 0, row['ip_address'] or ''))
-        unique_visitors = len(visitor_keys)
 
-    returning_visitors = 0
-    if total_car_views:
-        visit_counts = {}
-        for row in car_views_qs.values('user_id', 'ip_address'):
-            key = (row['user_id'] or 0, row['ip_address'] or '')
-            visit_counts[key] = visit_counts.get(key, 0) + 1
-        returning_visitors = sum(1 for count in visit_counts.values() if count > 1)
-
-    click_stats = {}
-    click_qs = DealershipClick.objects.filter(dealership=dealership)
-    total_clicks = click_qs.count()
-    click_types = dict(DealershipClick.CLICK_TYPES)
-    for click_type, display_name in click_types.items():
-        count = click_qs.filter(click_type=click_type).count()
-        click_stats[click_type] = {
-            'name': display_name,
-            'count': count,
-            'percentage': round((count / total_clicks) * 100, 1) if total_clicks else 0,
-        }
-
-    enquiries_qs = Enquiry.objects.filter(dealership=dealership)
-    total_leads = enquiries_qs.count()
-    inquiry_requests = total_leads
-    phone_clicks = click_qs.filter(click_type='phone').count()
-    whatsapp_clicks = click_qs.filter(click_type='website').count()
-    favorite_count = Favorite.objects.filter(car__dealership=dealership).count()
-    saved_search_count = SavedSearch.objects.filter(user=dealership.user).count()
-    response_time = dealership.response_time_badge_label or 'Not set'
-    avg_rating = float(dealership.rating or 0)
-
-    thirty_days_ago = timezone.now() - timedelta(days=30)
-    recent_views = CarView.objects.filter(car__dealership=dealership, viewed_at__gte=thirty_days_ago).count()
-    recent_clicks = DealershipClick.objects.filter(dealership=dealership, clicked_at__gte=thirty_days_ago).count()
-    recent_leads = enquiries_qs.filter(created_at__gte=thirty_days_ago).count()
-
-    month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    previous_month_start = (month_start - timedelta(days=1)).replace(day=1)
-    current_month_views = CarView.objects.filter(car__dealership=dealership, viewed_at__gte=month_start).count()
-    previous_month_views = CarView.objects.filter(car__dealership=dealership, viewed_at__gte=previous_month_start, viewed_at__lt=month_start).count()
-    monthly_growth = round(((current_month_views - previous_month_views) / previous_month_views) * 100, 1) if previous_month_views else 0
-
-    car_views = {}
-    for car in cars_qs:
-        views_count = CarView.objects.filter(car=car).count()
-        car_views[car.id] = {
-            'car': car,
-            'views': views_count,
-            'percentage': 0,
-        }
-
-    if total_car_views:
-        for car_data in car_views.values():
-            car_data['percentage'] = round((car_data['views'] / total_car_views) * 100, 1)
-
-    most_viewed_car = None
-    max_views = 0
-    for car_data in car_views.values():
-        if car_data['views'] > max_views:
-            max_views = car_data['views']
-            most_viewed_car = car_data['car']
-
-    sorted_car_views = sorted(car_views.values(), key=lambda x: x['views'], reverse=True)
-    top_cars_30_days = []
-    for car in cars_qs:
-        views_30_days = CarView.objects.filter(car=car, viewed_at__gte=thirty_days_ago).count()
-        if views_30_days > 0:
-            top_cars_30_days.append({'car': car, 'views': views_30_days})
-    top_cars_30_days.sort(key=lambda x: x['views'], reverse=True)
-    top_cars_30_days = top_cars_30_days[:5]
-
-    daily_leads = list(
-        enquiries_qs.filter(created_at__gte=thirty_days_ago)
-        .extra({'day': "date(created_at)",})
-        .values('day')
-        .annotate(total=Count('id'))
-        .order_by('day')
-    )
-    daily_leads = [
-        {'label': item['day'].strftime('%Y-%m-%d') if hasattr(item['day'], 'strftime') else str(item['day']), 'value': item['total']}
-        for item in daily_leads
-    ]
-
-    make_distribution = []
-    for make, total in cars_qs.values_list('make').annotate(total=Count('id')).order_by('-total')[:6]:
-        if make:
-            make_distribution.append({'label': make, 'value': total})
-
-    fuel_distribution = []
-    for fuel_type, total in cars_qs.exclude(fuel_type='').values_list('fuel_type').annotate(total=Count('id')).order_by('-total'):
-        fuel_distribution.append({'label': fuel_type.title(), 'value': total})
-
-    body_type_distribution = []
-    for body_type, total in cars_qs.exclude(body_type='').values_list('body_type').annotate(total=Count('id')).order_by('-total'):
-        body_type_distribution.append({'label': body_type.title(), 'value': total})
-
-    price_year_trend = []
-    for year, avg_price in cars_qs.exclude(year__isnull=True).exclude(price__isnull=True).values_list('year').annotate(avg_price=Avg('price')).order_by('year'):
-        if year:
-            price_year_trend.append({'label': str(year), 'value': round(float(avg_price or 0), 2)})
-
-    mileage_year_trend = []
-    for year, avg_mileage in cars_qs.exclude(year__isnull=True).exclude(mileage__isnull=True).values_list('year').annotate(avg_mileage=Avg('mileage')).order_by('year'):
-        if year:
-            mileage_year_trend.append({'label': str(year), 'value': round(float(avg_mileage or 0), 2)})
-
-    category_distribution = []
-    category_order = ['SUV', 'Sedan', 'Hatchback', 'Pickup']
-    for body_type, total in cars_qs.exclude(body_type='').values_list('body_type').annotate(total=Count('id')).order_by('-total'):
-        label = body_type.title()
-        if label in category_order:
-            category_distribution.append({'label': label, 'value': total})
-    category_distribution.sort(key=lambda item: category_order.index(item['label']) if item['label'] in category_order else len(category_order))
-
-    lead_sources = []
-    for click_type, display_name in click_types.items():
-        count = click_qs.filter(click_type=click_type).count()
-        if count:
-            lead_sources.append({'label': display_name, 'value': count})
-
-    top_vehicles = []
-    for car_data in sorted_car_views[:5]:
-        top_vehicles.append({
-            'car': car_data['car'],
-            'views': car_data['views'],
-            'percentage': car_data['percentage'],
-        })
-
-    top_vehicle_views_data = [
-        {'label': item['car'].title, 'value': item['views']}
-        for item in top_vehicles
-    ]
-
-    test_drive_requests = enquiries_qs.filter(message__icontains='test drive').count()
-    funnel_stage_counts = [
-        {'label': 'Views', 'value': total_car_views},
-        {'label': 'Enquiries', 'value': total_leads},
-        {'label': 'Test Drives', 'value': test_drive_requests},
-        {'label': 'Sales', 'value': sold_vehicles},
-    ]
-
-    conversion_rate = round((total_leads / total_car_views) * 100, 1) if total_car_views else 0
-    monthly_revenue = round(float(cars_qs.filter(is_sold=True).aggregate(total=Sum('price'))['total'] or 0), 2)
-
-    ai_insights = []
-    if top_vehicles:
-        ai_insights.append(f"{top_vehicles[0]['car'].title} is your strongest listing with {top_vehicles[0]['views']} views.")
-    if avg_rating:
-        ai_insights.append(f"Your dealership rating stands at {avg_rating:.1f}/5.0, which supports stronger buyer trust.")
-    if sold_vehicles and total_listings:
-        ai_insights.append(f"{round((sold_vehicles / total_listings) * 100, 1)}% of your inventory has already sold.")
-    best = cars_qs.order_by('-price').first()
-    if total_listings and best:
-        ai_insights.append(f"{best.title} is your highest-priced listing and should be monitored for pricing competitiveness.")
-
-    return {
-        'dealership': dealership,
-        'total_listings': total_listings,
-        'active_listings': active_listings,
-        'draft_listings': draft_listings,
-        'sold_vehicles': sold_vehicles,
-        'total_car_views': total_car_views,
-        'unique_visitors': unique_visitors,
-        'returning_visitors': returning_visitors,
-        'saved_vehicles': favorite_count,
-        'total_leads': total_leads,
-        'whatsapp_clicks': whatsapp_clicks,
-        'phone_clicks': phone_clicks,
-        'inquiry_requests': inquiry_requests,
-        'conversion_rate': conversion_rate,
-        'avg_days_on_market': avg_days_on_market,
-        'avg_vehicle_price': avg_vehicle_price,
-        'inventory_value': inventory_value,
-        'avg_rating': avg_rating,
-        'monthly_growth': monthly_growth,
-        'monthly_revenue': monthly_revenue,
-        'response_time': response_time,
-        'most_viewed_car': most_viewed_car,
-        'max_views': max_views,
-        'sorted_car_views': sorted_car_views,
-        'click_stats': click_stats,
-        'total_clicks': total_clicks,
-        'recent_views': recent_views,
-        'recent_clicks': recent_clicks,
-        'recent_leads': recent_leads,
-        'top_cars_30_days': top_cars_30_days,
-        'daily_leads': daily_leads,
-        'make_distribution': make_distribution,
-        'fuel_distribution': fuel_distribution,
-        'body_type_distribution': body_type_distribution,
-        'price_year_trend': price_year_trend,
-        'mileage_year_trend': mileage_year_trend,
-        'category_distribution': category_distribution,
-        'lead_sources': lead_sources,
-        'ai_insights': ai_insights,
-        'top_vehicles': top_vehicles,
-        'top_vehicle_views_data': top_vehicle_views_data,
-        'funnel_stage_counts': funnel_stage_counts,
-        'saved_search_count': saved_search_count,
-        'total_inventory_value': inventory_value,
-    }
+def _analytics_dealership(request):
+    if not hasattr(request.user, 'profile') or request.user.profile.user_type != 'dealership':
+        messages.error(request, 'You must be logged in as a dealership to access this page.')
+        return None
+    try:
+        return request.user.dealership
+    except Dealership.DoesNotExist:
+        messages.error(request, 'Dealership profile not found.')
+        return None
 
 
 @login_required(login_url='login')
 def dealership_analytics(request):
-    """Dealership analytics dashboard for real dealership-owned inventory and engagement data."""
-    if not hasattr(request.user, 'profile') or request.user.profile.user_type != 'dealership':
-        messages.error(request, 'You must be logged in as a dealership to access this page.')
+    dealership = _analytics_dealership(request)
+    if dealership is None:
         return redirect('home')
-
-    try:
-        dealership = request.user.dealership
-    except AttributeError:
-        messages.error(request, 'Dealership profile not found.')
-        return redirect('home')
-
-    context = get_dealership_analytics_context(dealership)
-    return render(request, 'dealership_analytics.html', context)
+    return render(request, 'dealership_analytics.html', dealership_analytics_data(dealership))
 
 
 @login_required(login_url='login')
-def dealership_more_metrics(request):
-    """Landing page for the dealership analytics metric variants."""
-    if not hasattr(request.user, 'profile') or request.user.profile.user_type != 'dealership':
-        messages.error(request, 'You must be logged in as a dealership to access this page.')
+def dealership_more_metrics(request, metric_type='overview'):
+    dealership = _analytics_dealership(request)
+    if dealership is None:
         return redirect('home')
-
-    try:
-        dealership = request.user.dealership
-    except AttributeError:
-        messages.error(request, 'Dealership profile not found.')
-        return redirect('home')
-
-    context = get_dealership_analytics_context(dealership)
-    context['metric_type'] = 'overview'
-    context['available_metrics'] = [
-        {'slug': 'price-vs-year', 'title': 'Price vs Year', 'kind': 'line chart', 'icon': 'fas fa-chart-line'},
-        {'slug': 'mileage-vs-year', 'title': 'Mileage vs Year', 'kind': 'line chart', 'icon': 'fas fa-chart-line'},
-        {'slug': 'filter-breakdown', 'title': 'Body Type Breakdown', 'kind': 'bar chart', 'icon': 'fas fa-chart-bar'},
-        {'slug': 'vehicle-categories', 'title': 'Vehicle Categories', 'kind': 'pie chart', 'icon': 'fas fa-chart-pie'},
-        {'slug': 'fuel-types', 'title': 'Fuel Types', 'kind': 'doughnut chart', 'icon': 'fas fa-chart-pie'},
-        {'slug': 'most-viewed-vehicles', 'title': 'Most Viewed Vehicles', 'kind': 'horizontal bar chart', 'icon': 'fas fa-chart-bar'},
-        {'slug': 'lead-funnel', 'title': 'Lead Funnel', 'kind': 'funnel chart', 'icon': 'fas fa-filter'},
-        {'slug': 'lead-growth', 'title': 'Lead Growth Over Time', 'kind': 'area chart', 'icon': 'fas fa-chart-area'},
-        {'slug': 'top-vehicles', 'title': 'Top Performing Vehicles', 'kind': 'table', 'icon': 'fas fa-table'},
-    ]
+    if metric_type != 'overview' and metric_type not in dict(METRIC_PAGES):
+        raise Http404('Metric not found')
+    context = dealership_metric_data(dealership, metric_type)
+    context.update(metric_type=metric_type, metric_pages=METRIC_PAGES)
     return render(request, 'dealership_metrics.html', context)
 
 
 @login_required(login_url='login')
 def dealership_more_metrics_detail(request, metric_type):
-    """Dedicated analytics page for a chosen chart/table statistic."""
-    if not hasattr(request.user, 'profile') or request.user.profile.user_type != 'dealership':
-        messages.error(request, 'You must be logged in as a dealership to access this page.')
-        return redirect('home')
-
-    try:
-        dealership = request.user.dealership
-    except AttributeError:
-        messages.error(request, 'Dealership profile not found.')
-        return redirect('home')
-
-    context = get_dealership_analytics_context(dealership)
-    context['metric_type'] = metric_type
-    context['available_metrics'] = [
-        {'slug': 'price-vs-year', 'title': 'Price vs Year', 'kind': 'line chart', 'icon': 'fas fa-chart-line'},
-        {'slug': 'mileage-vs-year', 'title': 'Mileage vs Year', 'kind': 'line chart', 'icon': 'fas fa-chart-line'},
-        {'slug': 'filter-breakdown', 'title': 'Body Type Breakdown', 'kind': 'bar chart', 'icon': 'fas fa-chart-bar'},
-        {'slug': 'vehicle-categories', 'title': 'Vehicle Categories', 'kind': 'pie chart', 'icon': 'fas fa-chart-pie'},
-        {'slug': 'fuel-types', 'title': 'Fuel Types', 'kind': 'doughnut chart', 'icon': 'fas fa-chart-pie'},
-        {'slug': 'most-viewed-vehicles', 'title': 'Most Viewed Vehicles', 'kind': 'horizontal bar chart', 'icon': 'fas fa-chart-bar'},
-        {'slug': 'lead-funnel', 'title': 'Lead Funnel', 'kind': 'funnel chart', 'icon': 'fas fa-filter'},
-        {'slug': 'lead-growth', 'title': 'Lead Growth Over Time', 'kind': 'area chart', 'icon': 'fas fa-chart-area'},
-        {'slug': 'top-vehicles', 'title': 'Top Performing Vehicles', 'kind': 'table', 'icon': 'fas fa-table'},
-    ]
-
-    return render(request, 'dealership_metrics.html', context)
+    return dealership_more_metrics(request, metric_type)
 
 
 @login_required(login_url='login')
@@ -1077,20 +627,6 @@ def add_car(request):
                 car = form.save(commit=False)
                 car.dealership = dealership
                 car.is_approved = True
-                
-                # Generate inventory code if not provided
-                if not car.inventory_code:
-                    from myapp.models import Car
-                    last_car = Car.objects.exclude(inventory_code__isnull=True).exclude(inventory_code='').order_by('-inventory_code').first()
-                    if last_car and last_car.inventory_code:
-                        try:
-                            last_number = int(last_car.inventory_code.replace('GM', ''))
-                            car.inventory_code = f'GM{last_number + 1:04d}'
-                        except ValueError:
-                            car.inventory_code = 'GM0001'
-                    else:
-                        car.inventory_code = 'GM0001'
-                
                 car.save()
 
                 for image in images:
@@ -1124,19 +660,6 @@ def edit_car(request, car_id):
             else:
                 updated_car = form.save(commit=False)
                 updated_car.is_approved = True
-                
-                # Generate inventory code if not provided
-                if not updated_car.inventory_code:
-                    last_car = Car.objects.exclude(inventory_code__isnull=True).exclude(inventory_code='').order_by('-inventory_code').first()
-                    if last_car and last_car.inventory_code:
-                        try:
-                            last_number = int(last_car.inventory_code.replace('GM', ''))
-                            updated_car.inventory_code = f'GM{last_number + 1:04d}'
-                        except ValueError:
-                            updated_car.inventory_code = 'GM0001'
-                    else:
-                        updated_car.inventory_code = 'GM0001'
-                
                 updated_car.save()
                 for image in images:
                     CarImage.objects.create(car=updated_car, image=image)
@@ -1145,47 +668,8 @@ def edit_car(request, car_id):
     else:
         form = CarForm(instance=car)
     
-    # Get all related CarImage objects
-    car_images = car.images.all()
-    
-    context = {'form': form, 'car': car, 'car_images': car_images}
+    context = {'form': form, 'car': car, 'car_images': car.images.all()}
     return render(request, 'edit_car.html', context)
-
-
-@login_required(login_url='login')
-def delete_car_image(request, car_id):
-    """Delete car image (dealership only)"""
-    car = get_object_or_404(Car, id=car_id)
-    
-    # Check if user owns this car
-    if car.dealership.user != request.user:
-        messages.error(request, 'You cannot edit this car.')
-        return redirect('dealership_dashboard')
-    
-    if request.method == 'POST':
-        image_type = request.POST.get('image_type')
-        image_id = request.POST.get('image_id')
-        
-        if image_type == 'car_image' and image_id:
-            # Delete from CarImage
-            try:
-                car_image = CarImage.objects.get(id=image_id, car=car)
-                car_image.delete()
-                messages.success(request, 'Image deleted successfully!')
-            except CarImage.DoesNotExist:
-                messages.error(request, 'Image not found.')
-        elif image_type in ['main_image', 'image2', 'image3', 'image4']:
-            # Delete individual car image fields
-            setattr(car, image_type, None)
-            car.save()
-            messages.success(request, 'Image deleted successfully!')
-        else:
-            messages.error(request, 'Invalid image type.')
-        
-        return redirect('edit_car', car_id=car.id)
-    
-    messages.error(request, 'Invalid request.')
-    return redirect('edit_car', car_id=car.id)
 
 
 @login_required(login_url='login')
@@ -1231,7 +715,6 @@ def car_list(request):
 
 def terms(request):
     return render(request, 'terms.html')
-
 
 
 
@@ -1390,7 +873,7 @@ def pricing_page(request):
     except:
         # User doesn't have dealership profile
         messages.error(request, 'Pricing plans are only available for dealership accounts.')
-        return redirect('dealership-register')
+        return redirect('dealership_register')
 
 
 def pricing_subscribe(request, plan):
@@ -1403,7 +886,7 @@ def pricing_subscribe(request, plan):
         dealership = request.user.dealership
     except:
         messages.error(request, 'Only dealership accounts can request subscription plans.')
-        return redirect('dealership-register')
+        return redirect('dealership_register')
 
     if request.method != 'POST':
         messages.error(request, 'Invalid request method for subscription plan selection.')
@@ -1449,7 +932,7 @@ def pricing_choose_car(request):
         dealership = request.user.dealership
     except:
         messages.error(request, 'Only dealership accounts can request subscription plans.')
-        return redirect('dealership-register')
+        return redirect('dealership_register')
 
     cars = Car.objects.filter(dealership=dealership).order_by('-created_at')
 
@@ -1709,7 +1192,7 @@ def track_dealership_click(request, dealership_id):
     # Validate click type
     valid_types = [choice[0] for choice in DealershipClick.CLICK_TYPES]
     if click_type not in valid_types:
-        click_type = 'contact'
+        return JsonResponse({'error': 'Invalid click type.'}, status=400)
 
     # Create click record
     DealershipClick.objects.create(
@@ -2221,6 +1704,8 @@ def approve_car_review(request, review_id):
     if not request.user.is_superuser:
         return JsonResponse({'error': 'Admin privileges required'}, status=403)
 
+   
+
     try:
         review = Review.objects.get(id=review_id)
         review.is_approved = True
@@ -2444,93 +1929,77 @@ def ai_chat(request):
         from .services.openai_service import ask_chatgpt
     except Exception:
         return JsonResponse({"error": "AI service unavailable."}, status=503)
-    if request.method == "POST":
+    if request.method != "POST":
+        return JsonResponse({"error": "Invalid request method."}, status=405)
+    try:
         data = json.loads(request.body)
-        message = data.get("message", "")
+    except (ValueError, TypeError):
+        return JsonResponse({"error": "Invalid JSON body."}, status=400)
+    message = data.get("message", "")
+    # allow caller to specify desired max tokens (optional)
+    try:
+        max_output_tokens = int(data.get('max_output_tokens', 75))
+    except Exception:
+        max_output_tokens = 75
+    current_date = timezone.localdate()
 
-        try:
-            explicit_max_tokens = int(data.get('max_output_tokens', 0) or 0)
-        except Exception:
-            explicit_max_tokens = 0
-
-        max_output_tokens = min(explicit_max_tokens or infer_task_token_budget(message), MAX_TASK_TOKEN_BUDGET)
-        current_date = timezone.localdate()
-
-        if request.user.is_authenticated:
-            usage, _ = ChatUsage.objects.get_or_create(
-                user=request.user,
-                date=current_date,
-            )
+    if request.user.is_authenticated:
+        usage, _ = ChatUsage.objects.get_or_create(
+            user=request.user,
+            date=current_date,
+        )
+    else:
+        ip_address = request.META.get("HTTP_X_FORWARDED_FOR")
+        if ip_address:
+            ip_address = ip_address.split(",")[0].strip()
         else:
-            ip_address = request.META.get("HTTP_X_FORWARDED_FOR")
-            if ip_address:
-                ip_address = ip_address.split(",")[0].strip()
+            ip_address = request.META.get("REMOTE_ADDR")
+
+        usage, _ = ChatUsage.objects.get_or_create(
+            user=None,
+            ip_address=ip_address,
+            date=current_date,
+        )
+
+    # determine daily limit per user role
+    if request.user.is_authenticated:
+        try:
+            profile = request.user.profile
+            if getattr(profile, 'user_type', '') == 'dealership':
+                daily_limit = 50
             else:
-                ip_address = request.META.get("REMOTE_ADDR")
-
-            usage, _ = ChatUsage.objects.get_or_create(
-                user=None,
-                ip_address=ip_address,
-                date=current_date,
-            )
-
-        # determine daily limit per user role
-        if request.user.is_authenticated:
-            try:
-                profile = request.user.profile
-                if getattr(profile, 'user_type', '') == 'dealership':
-                    daily_limit = 50
-                else:
-                    daily_limit = 10
-            except Exception:
                 daily_limit = 10
-        else:
-            daily_limit = 5
+        except Exception:
+            daily_limit = 10
+    else:
+        daily_limit = 5
 
-        if usage.messages_used >= daily_limit:
-            return JsonResponse(
-                {
-                    "reply": f"You have reached your daily limit of {daily_limit} messages. Try again tomorrow."
-                },
-                status=429,
-            )
+    if usage.messages_used >= daily_limit:
+        return JsonResponse(
+            {
+                "reply": f"You have reached your daily limit of {daily_limit} messages. Try again tomorrow."
+            },
+            status=429,
+        )
 
-        # temporary simple history (you can improve later with DB/session)
-        history = request.session.get("chat_history", [])
+    # temporary simple history (you can improve later with DB/session)
+    history = request.session.get("chat_history", [])
 
-        try:
-            reply = ask_chatgpt(
-                message,
-                history,
-                max_output_tokens=max_output_tokens,
-                include_car_data=True,
-            )
-        except Exception as e:
-            # Log the real error for debugging
-            logger.exception("OpenAI API Error")
-            traceback.print_exc()
+    try:
+        reply = ask_chatgpt(message, history, max_output_tokens=max_output_tokens, include_car_data=True)
+    except Exception:
+        return JsonResponse({"error": "AI service temporarily unavailable."}, status=503)
 
-            # Show a friendly message to users
-            return JsonResponse({
-                "error": (
-                    "🚧 Our AI Assistant is temporarily unavailable. "
-                    "We're working to restore the service. "
-                    "Please try again in a few moments."
-                )
-            }, status=503)
+    usage.messages_used += 1
+    usage.save()
 
-        usage.messages_used += 1
-        usage.save()
+    # update history
+    history.append({"role": "user", "content": message})
+    history.append({"role": "assistant", "content": reply})
 
-        # update history
-        history.append({"role": "user", "content": message})
-        history.append({"role": "assistant", "content": reply})
+    request.session["chat_history"] = history[-10:]  # keep last 10 messages
 
-        request.session["chat_history"] = history[-10:]  # keep last 10 messages
-
-        return JsonResponse({"reply": reply})
-
-
+    return JsonResponse({"reply": reply})
 
 
 def chat_page(request):
@@ -2541,11 +2010,11 @@ def chat_page(request):
         try:
             profile = request.user.profile
             if getattr(profile, 'user_type', '') == 'dealership':
-                daily_limit = 10
+                daily_limit = 50
             else:
-                daily_limit = 5
+                daily_limit = 10
         except Exception:
-            daily_limit = 5
+            daily_limit = 10
 
         usage, _ = ChatUsage.objects.get_or_create(user=request.user, date=current_date)
     else:
@@ -2569,108 +2038,61 @@ def ai_instructions(request):
 
 
 @csrf_exempt
+@require_http_methods(["POST"])
 def get_filter_choices(request):
-    """AJAX endpoint to get filter choices with dynamic counts"""
-    if request.method == 'POST':
-        try:
-            from .forms import CarSearchForm
-            
-            # Get current filters from request
-            filters = {
-                'make': request.POST.get('make'),
-                'model': request.POST.get('model'),
-                'variant': request.POST.get('variant'),
-                'fuel_type': request.POST.get('fuel_type'),
-                'transmission': request.POST.get('transmission'),
-                'condition': request.POST.get('condition'),
-                'body_type': request.POST.get('body_type'),
-                'doors': request.POST.get('doors'),
-                'seats': request.POST.get('seats'),
-                'exterior_color': request.POST.get('exterior_color'),
-                'interior_color': request.POST.get('interior_color'),
-                'seat_material': request.POST.get('seat_material'),
-                'interior_trim': request.POST.get('interior_trim'),
-                'number_of_keys': request.POST.get('number_of_keys'),
-                'previous_owners': request.POST.get('previous_owners'),
-                'fuel_economy_source': request.POST.get('fuel_economy_source'),
-                'fuel_economy_combined': request.POST.get('fuel_economy_combined'),
-                'value_source': request.POST.get('value_source'),
-                'year_from': request.POST.get('year_from'),
-                'year_to': request.POST.get('year_to'),
-                'price_from': request.POST.get('price_from'),
-                'price_to': request.POST.get('price_to'),
-                'mileage_from': request.POST.get('mileage_from'),
-                'mileage_to': request.POST.get('mileage_to'),
-                'engine_size_from': request.POST.get('engine_size_from'),
-                'engine_size_to': request.POST.get('engine_size_to'),
-                'price_range': request.POST.get('price_range'),
-                'mileage_range': request.POST.get('mileage_range'),
-                'year_range': request.POST.get('year_range'),
-            }
-            
-            # Remove None/empty values
-            filters = {k: v for k, v in filters.items() if v}
-            
-            # Get the field to update
-            field = request.POST.get('field')
-            
-            if not field:
-                return JsonResponse({'error': 'No field specified'}, status=400)
-            
-            # Get choices for the requested field
-            choices = []
-            if field == 'make':
-                choices = CarSearchForm.get_make_choices(filters)
-            elif field == 'model':
-                make = filters.get('make')
-                choices = CarSearchForm.get_model_choices(make, filters)
-            elif field == 'variant':
-                make = filters.get('make')
-                model = filters.get('model')
-                choices = CarSearchForm.get_variant_choices(make, model, filters)
-            elif field == 'fuel_type':
-                choices = CarSearchForm.get_fuel_type_choices(filters)
-            elif field == 'transmission':
-                choices = CarSearchForm.get_transmission_choices(filters)
-            elif field == 'condition':
-                choices = CarSearchForm.get_condition_choices(filters)
-            elif field == 'body_type':
-                choices = CarSearchForm.get_body_type_choices(filters)
-            elif field == 'doors':
-                choices = CarSearchForm.get_doors_choices(filters)
-            elif field == 'seats':
-                choices = CarSearchForm.get_seats_choices(filters)
-            elif field == 'exterior_color':
-                choices = CarSearchForm.get_exterior_color_choices(filters)
-            elif field == 'interior_color':
-                choices = CarSearchForm.get_interior_color_choices(filters)
-            elif field == 'seat_material':
-                choices = CarSearchForm.get_seat_material_choices(filters)
-            elif field == 'interior_trim':
-                choices = CarSearchForm.get_interior_trim_choices(filters)
-            elif field == 'number_of_keys':
-                choices = CarSearchForm.get_number_of_keys_choices(filters)
-            elif field == 'previous_owners':
-                choices = CarSearchForm.get_previous_owners_choices(filters)
-            elif field == 'fuel_economy_source':
-                choices = CarSearchForm.get_fuel_economy_source_choices(filters)
-            elif field == 'fuel_economy_combined':
-                choices = CarSearchForm.get_fuel_economy_combined_choices(filters)
-            elif field == 'value_source':
-                choices = CarSearchForm.get_value_source_choices(filters)
-            elif field == 'price_range':
-                choices = CarSearchForm.get_price_range_choices(filters)
-            elif field == 'mileage_range':
-                choices = CarSearchForm.get_mileage_range_choices(filters)
-            elif field == 'year_range':
-                choices = CarSearchForm.get_year_range_choices(filters)
-            else:
-                return JsonResponse({'error': 'Invalid field'}, status=400)
-            
-            return JsonResponse({'choices': choices})
-        
-        except Exception as e:
-            logger.error(f"Error getting filter choices: {str(e)}")
-            return JsonResponse({'error': str(e)}, status=500)
-    
-    return JsonResponse({'error': 'Invalid request method'}, status=405)
+    """AJAX endpoint returning the choices for one search filter field."""
+    field = request.POST.get('field')
+    if not field:
+        return JsonResponse({'error': 'No field specified'}, status=400)
+
+    if field == 'make':
+        choices = CarSearchForm.get_make_choices()
+    elif field == 'model':
+        choices = CarSearchForm.get_model_choices(request.POST.get('make'))
+    elif field == 'variant':
+        choices = CarSearchForm.get_variant_choices(request.POST.get('make'), request.POST.get('model'))
+    elif field in CarSearchForm.base_fields and hasattr(CarSearchForm.base_fields[field], 'choices'):
+        choices = list(CarSearchForm.base_fields[field].choices)
+    else:
+        return JsonResponse({'error': 'Invalid field'}, status=400)
+
+    return JsonResponse({'choices': [[value, label] for value, label in choices]})
+
+
+@login_required(login_url='login')
+@require_http_methods(["POST"])
+def delete_car_image(request, car_id):
+    """Delete one of a car's images (dealership owner only)."""
+    car = get_object_or_404(Car, id=car_id)
+
+    if car.dealership.user != request.user:
+        messages.error(request, 'You cannot delete images from this car.')
+        return redirect('dealership_dashboard')
+
+    image_type = request.POST.get('image_type')
+
+    if image_type in {'main_image', 'image2', 'image3', 'image4'}:
+        image_field = getattr(car, image_type)
+        if image_field:
+            image_field.delete(save=False)
+            setattr(car, image_type, None)
+            car.save(update_fields=[image_type])
+            messages.success(request, 'Image deleted successfully!')
+        else:
+            messages.info(request, 'That image is already deleted.')
+
+    elif image_type == 'car_image':
+        image_id = request.POST.get('image_id')
+        car_image = CarImage.objects.filter(id=image_id, car=car).first()
+        if car_image:
+            car_image.image.delete(save=False)
+            car_image.delete()
+            messages.success(request, 'Image deleted successfully!')
+        else:
+            messages.info(request, 'That image could not be found.')
+
+    else:
+        messages.error(request, 'Invalid image type.')
+
+    return redirect('edit_car', car_id=car.id)
+

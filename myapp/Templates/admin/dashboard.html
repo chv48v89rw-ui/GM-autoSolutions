@@ -446,7 +446,7 @@
 
 <script>
 function updateReportStatus(reportId, newStatus) {
-    fetch(`/admin/update-report/${reportId}/`, {
+    fetch(`/manage/update-report/${reportId}/`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -498,7 +498,7 @@ document.querySelectorAll('.js-view-report-details').forEach(link => {
 });
 
 function approveReview(reviewType, reviewId) {
-    const endpoint = reviewType === 'car' ? `/admin/approve-car-review/${reviewId}/` : `/admin/approve-dealership-review/${reviewId}/`;
+    const endpoint = reviewType === 'car' ? `/manage/approve-car-review/${reviewId}/` : `/manage/approve-dealership-review/${reviewId}/`;
     fetch(endpoint, {
         method: 'POST',
         headers: {
@@ -524,7 +524,7 @@ function rejectReview(reviewType, reviewId) {
     if (!confirm('Are you sure you want to reject this review?')) {
         return;
     }
-    const endpoint = reviewType === 'car' ? `/admin/reject-car-review/${reviewId}/` : `/admin/reject-dealership-review/${reviewId}/`;
+    const endpoint = reviewType === 'car' ? `/manage/reject-car-review/${reviewId}/` : `/manage/reject-dealership-review/${reviewId}/`;
     fetch(endpoint, {
         method: 'POST',
         headers: {

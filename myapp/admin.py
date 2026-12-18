@@ -264,7 +264,7 @@ class SubscriptionAdmin(admin.ModelAdmin):
         ('Payment Details', {'fields': ('amount_paid', 'payment_reference', 'start_date', 'end_date')}),
         ('Metadata', {'fields': ('created_at', 'updated_at')}),
     )
-    readonly_fields = ('created_at', 'updated_at')
+    readonly_fields = ('start_date', 'created_at', 'updated_at')
 
 
 @admin.register(SubscriptionRequest)

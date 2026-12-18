@@ -140,9 +140,9 @@ def get_car_recommendations_context(user_message):
             criteria['model'] = model
             break
     
-    # Extract price range
+    # Extract price range (ignoring inventory codes such as GM1234, whose digits are not prices)
     import re
-    price_matches = re.findall(r'(\d+)\s*(k|ksh|kes|shillings)?', message_lower)
+    price_matches = re.findall(r'(\d+)\s*(k|ksh|kes|shillings)?', re.sub(r'\bgm\d{4}\b', ' ', message_lower))
     if price_matches:
         prices = [int(match[0]) for match in price_matches]
         if len(prices) >= 2:
@@ -187,9 +187,6 @@ def get_car_recommendations_context(user_message):
 
     # Search for cars
     cars = search_cars_by_criteria(criteria)
-    
-    if inventory_code_match:
-        cars = cars.filter(inventory_code__iexact=criteria['inventory_code'])
 
     if not cars.exists():
         return "No cars found matching your criteria. Try adjusting your preferences or browse all available cars."

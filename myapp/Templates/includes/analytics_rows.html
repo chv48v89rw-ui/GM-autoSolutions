@@ -1,0 +1,8 @@
+{% load humanize %}
+<table class="table"><thead><tr><th scope="col">Category</th><th scope="col">Count</th></tr></thead><tbody>
+{% for row in rows %}
+<tr><td>{{ row.label }}</td><td>{{ row.value|intcomma }}</td></tr>
+{% empty %}
+<tr><td colspan="2">No data available yet.</td></tr>
+{% endfor %}
+</tbody></table>

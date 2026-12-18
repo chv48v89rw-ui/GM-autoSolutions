@@ -4,34 +4,36 @@ from django.utils import timezone
 from .models import (UserProfile, Dealership, Car, Review, DealershipReview, Enquiry, Report, 
                      SavedSearch, CarComparison, Notification, NotificationPreference)
 
-# CAR_HIERARCHY filtered for the Kenya market: KES 5,000,000+ only
-#
-# METHODOLOGY (please read):
-# Kenya's car market is dominated by used/foreign-used Japanese imports, so the
-# same "trim name" can sell anywhere from KES 1.5M to KES 15M+ depending on the
-# model year and condition. Since this data structure has no year field, each
-# trim/variant below was judged on how it typically trades in Kenya today:
-#   - Flagship, large-luxury, AMG/M/RS/GR/S-line/performance trims, large 3-row
-#     SUVs, big pickups/vans, and low-volume specialty imports -> kept (>5M).
-#   - Base/entry trims of mainstream models, older discontinued generations,
-#     compact cars, and budget-positioned Chinese/Korean economy brands were
-#     dropped as they generally trade under 5M in Kenya.
-# I did NOT invent new models/trims that aren't real production variants, and
-# I only added makes/models I'm confident are actually present in the Kenya
-# market (verified against Kenyan classifieds/import-broker sites). A few
-# brands (Suzuki, Daihatsu, Peugeot, Renault, Mini, most Chinese economy
-# brands) end up with zero entries because virtually everything they sell in
-# Kenya trades below 5M -- that's expected, not an error.
-#
-# This is a best-effort categorization, not a guarantee of any single unit's
-# price -- always confirm the specific year/condition before relying on this
-# for a real transaction. Happy to redo any one brand in more depth if you
-# want me to dig deeper on it specifically.
-
 CAR_HIERARCHY = {
    'Toyota': {
+    'Agya': ['E', 'G', 'GR Sport'],
+    'Allex': ['XS150', 'RS180'],
     'Alphard': ['240G', '240S', '250S', '350G', '350S', 'Executive Lounge', 'Hybrid'],
+    'Aqua': ['L', 'S', 'G', 'X-Urban', 'GR Sport', 'Hybrid'],
+    'Auris': ['150X', '180G', 'RS', 'Hybrid'],
+    'Avanza': ['E', 'G', 'S'],
+    'Avensis': ['1.8', '2.0', '2.2 D-4D'],
+    'Aygo': ['X', 'X-Play', 'X-Cite'],
+    'bB': ['S', 'Z', 'ZX Version'],
+    'Belta': ['X', 'G'],
+    'Blade': ['Master', 'Master G'],
+    'bZ4X': ['FWD', 'AWD', 'Limited'],
+    'C-HR': ['S', 'G', 'GR Sport', 'Hybrid'],
+    'Caldina': ['ZT', 'GT-Four'],
+    'Camry': ['GL', 'Grande', 'Atara', 'Ascent', 'SE', 'XLE', 'XSE', 'TRD', 'Hybrid'],
+    'Carina': ['Ti', 'GT'],
+    'Celica': ['GT', 'GT-Four'],
     'Century': ['Standard', 'SUV'],
+    'Corolla': [
+        'L', 'LE', 'SE', 'XSE', 'XLE',
+        'Axio', 'Fielder', 'NZE',
+        'RunX', 'Altis', 'Hybrid',
+        'GR Sport'
+    ],
+    'Corolla Cross': ['L', 'G', 'X', 'Z', 'Hybrid', 'GR Sport'],
+    'Corolla Rumion': ['G', 'S'],
+    'Corolla Spacio': ['X', 'G'],
+    'Corsa': ['EL', 'MOA'],
     'Crown': [
         'Royal Saloon', 'Royal Extra',
         'Athlete', 'Majesta',
@@ -39,6 +41,10 @@ CAR_HIERARCHY = {
         'Crossover', 'Sport', 'Estate', 'Sedan'
     ],
     'Crown Majesta': ['A-Type', 'C-Type'],
+    'Dyna': ['Truck', 'Dump', 'Double Cab'],
+    'Esquire': ['Xi', 'Gi', 'Hybrid'],
+    'Estima': ['Aeras', 'G', 'Hybrid'],
+    'FJ Cruiser': ['Base', 'Trail Teams'],
     'Fortuner': ['GX', 'GXL', 'Crusade', 'Legender', 'GR Sport'],
     'GR86': ['RC', 'SZ', 'RZ', 'Premium'],
     'GR Corolla': ['Core', 'Circuit', 'Morizo'],
@@ -46,6 +52,31 @@ CAR_HIERARCHY = {
     'GR Yaris': ['RC', 'RZ', 'GRMN'],
     'GranAce': ['Premium', 'G'],
     'Granvia': ['Premium', 'VX'],
+    'Harrier': [
+        'S', 'G', 'Elegance',
+        'Premium', 'Progress',
+        'Z', 'Hybrid'
+    ],
+    'Hiace': [
+        'DX', 'GL', 'Super GL',
+        'Commuter', 'Grand Cabin',
+        'High Roof', 'Wide Body'
+    ],
+    'Hilux': [
+        'Single Cab', 'Extra Cab',
+        'Double Cab',
+        'SR', 'SR5',
+        'Invincible',
+        'Rogue',
+        'GR Sport',
+        '2WD', '4WD',
+        'Revo'
+    ],
+    'Highlander': ['LE', 'XLE', 'Limited', 'Platinum', 'Hybrid'],
+    'Hilux Surf': ['SSR-X', 'SSR-G'],
+    'iQ': ['100G', '130G'],
+    'IST': ['150G', '180G'],
+    'Kluger': ['GX', 'GXL', 'Grande', 'Hybrid'],
     'Land Cruiser': [
         '40 Series', '55 Series',
         '60 Series', '70 Series',
@@ -63,17 +94,85 @@ CAR_HIERARCHY = {
         'Kakadu',
         'Altitude'
     ],
+    'LiteAce': ['DX', 'GL'],
+    'Mark II': ['Grande', 'Tourer V'],
+    'Mark X': ['250G', '250S', '300G', '350RDS', 'GRMN'],
     'Mirai': ['XLE', 'Limited'],
+    'MR2': ['G-Limited', 'GT'],
+    'Noah': ['X', 'G', 'Si', 'S-Z', 'Hybrid'],
+    'Passo': ['X', 'G', 'Moda'],
+    'Picnic': ['GL'],
+    'Porte': ['F', 'G', 'Y'],
+    'Premio': ['F', 'X', 'G', 'G Superior', 'EX'],
+    'Prius': ['L', 'S', 'A', 'A Touring', 'G', 'Z', 'Hybrid'],
+    'Prius Alpha': ['S', 'G', 'Hybrid'],
+    'Probox': ['DX', 'DX Comfort', 'GL', 'Hybrid'],
+    'Raize': ['X', 'G', 'Z', 'Hybrid'],
+    'RAV4': [
+        'GX', 'GXL', 'Cruiser',
+        'Adventure',
+        'Edge',
+        'Limited',
+        'Hybrid',
+        'Prime',
+        '4WD'
+    ],
+    'Ractis': ['X', 'G'],
+    'Raum': ['C', 'G'],
+    'Rush': ['X', 'G', 'S'],
     'Sequoia': ['SR5', 'Limited', 'Platinum', 'Capstone', 'TRD Pro'],
     'Sienna': ['LE', 'XLE', 'Limited', 'Platinum', 'Hybrid'],
+    'Sienta': ['X', 'G', 'Z', 'Hybrid'],
+    'Soarer': ['GT', 'GT-T', '430SCV'],
+    'Spade': ['F', 'G'],
+    'Sprinter': ['SE', 'XE'],
+    'Starlet': ['XL', 'GT Turbo', 'Glanza V'],
+    'Succeed': ['UL', 'UL-X', 'TX', 'Hybrid'],
+    'Supra': ['SZ', 'SZ-R', 'RZ', '3.0'],
     'Tacoma': ['SR', 'SR5', 'TRD Sport', 'TRD Off-Road', 'Limited', 'TRD Pro'],
+    'TownAce': ['DX', 'GL'],
+    'ToyoAce': ['Truck', 'Double Cab'],
     'Tundra': ['SR', 'SR5', 'Limited', '1794 Edition', 'Platinum', 'Capstone', 'TRD Pro'],
-    'Vellfire': ['2.4Z', '2.5Z', '3.5Z', 'Executive Lounge', 'Hybrid']
+    'Vanguard': ['240S', '350S'],
+    'Vellfire': ['2.4Z', '2.5Z', '3.5Z', 'Executive Lounge', 'Hybrid'],
+    'Verossa': ['VR25', 'VR25 Turbo'],
+    'Vitz': ['B', 'F', 'U', 'RS', 'GR Sport', 'Hybrid'],
+    'Voxy': ['X', 'V', 'ZS', 'S-Z', 'Hybrid'],
+    'Wish': ['X', 'G', 'S', 'Z'],
+    'Yaris': ['L', 'LE', 'SE', 'XLE', 'F', 'Sport', 'GR Sport', 'Hybrid'],
+    'Yaris Cross': ['GX', 'GXL', 'Urban', 'Hybrid']
 },
 
     'Honda': {
+        'Fit': ['F', 'RS', 'Hybrid'],
+        'Jazz': ['Base'],
+        'Civic': ['LX', 'EX', 'RS', 'Sport'],
+        'Accord': ['LX', 'EX', 'Touring', 'Hybrid'],
+        'Insight': ['Hybrid'],
+        'Vezel': ['Hybrid', 'RS'],
+        'CR-V': ['LX', 'EX', 'EX-L'],
+        'HR-V': ['LX', 'EX'],
+        'Stepwgn': ['Spada', 'Air'],
+        'Freed': ['G', 'Hybrid'],
+        'Odyssey': ['Absolute', 'Hybrid'],
+        'City': ['S', 'V', 'RS'],
+        'Airwave': ['M', 'L'],
+        'Stream': ['RSZ', 'X'],
+        'Shuttle': ['G', 'Hybrid'],
+        'Grace': ['LX', 'Hybrid'],
+        'CR-Z': ['Alpha', 'Hybrid'],
+        'Element': ['EX'],
+        'Life': ['C', 'Diva'],
+        'N-Box': ['G', 'Custom'],
+        'N-One': ['Premium', 'RS'],
+        'N-WGN': ['G', 'Custom'],
+        'Mobilio': ['Spike', 'X'],
+        'Edix': ['20X'],
+        'Crossroad': ['18L', '20X'],
         'Pilot': ['EX-L', 'Touring'],
         'Ridgeline': ['Sport', 'RTL'],
+        'ZR-V': ['Sport', 'e:HEV'],
+        'e': ['Advance'],
         },
 
    'BMW': {
@@ -85,11 +184,19 @@ CAR_HIERARCHY = {
     ],
 
     '2 Series': [
+        '216d', '218d', '218i',
+        '220d', '220i',
+        '225d', '225e',
+        '228i', '230i',
         'M235i', 'M240i'
     ],
 
     '3 Series': [
-        '330d', '330e', '330i',
+        '316d', '316i',
+        '318d', '318i',
+        '320d', '320i',
+        '323i', '325d', '325i',
+        '328i', '330d', '330e', '330i',
         '335d', '335i',
         '340d', '340i',
         'M340d', 'M340i',
@@ -279,12 +386,22 @@ CAR_HIERARCHY = {
 },
   'Mercedes-Benz': {
     'A-Class': [
+        'A140', 'A150', 'A160', 'A170', 'A180', 'A190', 'A200',
+        'A210 Evolution', 'A220', 'A250', 'A250e',
         'A35 AMG', 'A45 AMG', 'A45 S AMG'
     ],
 
+    'B-Class': [
+        'B150', 'B160', 'B170', 'B180', 'B200',
+        'B200 CDI', 'B220', 'B250', 'B250e'
+    ],
+
     'C-Class': [
-        'C200' 'C220d'
-        'C300', 'C300e', 'C350', 'C350e',
+        'C160', 'C180', 'C180 Kompressor', 'C200',
+        'C200 Kompressor', 'C220d', 'C230',
+        'C230 Kompressor', 'C240', 'C250',
+        'C250 CGI', 'C250d', 'C280', 'C300',
+        'C300e', 'C320', 'C350', 'C350e',
         'C400', 'C36 AMG', 'C43 AMG',
         'C55 AMG', 'C63 AMG', 'C63 S AMG'
     ],
@@ -333,10 +450,15 @@ CAR_HIERARCHY = {
     ],
 
     'GLA': [
+        'GLA180', 'GLA180d', 'GLA200',
+        'GLA200d', 'GLA220', 'GLA220d',
+        'GLA250', 'GLA250e',
         'GLA35 AMG', 'GLA45 AMG'
     ],
 
     'GLB': [
+        'GLB180', 'GLB200', 'GLB200d',
+        'GLB220d', 'GLB250', 'GLB250e',
         'GLB35 AMG'
     ],
 
@@ -885,6 +1007,21 @@ CAR_HIERARCHY = {
         'R', 'R32'
     ],
 
+    'Polo': [
+        '1.0 MPI',
+        '1.0 TSI',
+        '1.2 TSI',
+        '1.4 TDI',
+        'TSI',
+        'Comfortline',
+        'Trendline',
+        'Highline',
+        'Life',
+        'Style',
+        'R-Line',
+        'GTI'
+    ],
+
     'Passat': [
         '1.4 TSI',
         '1.5 TSI',
@@ -902,12 +1039,51 @@ CAR_HIERARCHY = {
         'Alltrack'
     ],
 
+    'Jetta': [
+        '1.4 TSI',
+        '1.5 TSI',
+        '2.0 TSI',
+        'TSI',
+        'Trendline',
+        'Comfortline',
+        'Highline',
+        'GLI'
+    ],
+
     'Arteon': [
         'TSI',
         'TDI',
         'Elegance',
         'R-Line',
         'Shooting Brake'
+    ],
+
+    'Beetle': [
+        '1.2 TSI',
+        '1.4 TSI',
+        '2.0 TSI',
+        'Design',
+        'Sport',
+        'R-Line',
+        'Dune'
+    ],
+
+    'Scirocco': [
+        'TSI',
+        'TDI',
+        'R'
+    ],
+
+    'CC': [
+        'TSI',
+        'TDI',
+        'R-Line'
+    ],
+
+    'Virtus': [
+        'Comfortline',
+        'Highline',
+        'GT'
     ],
 
     'Tiguan': [
@@ -932,6 +1108,34 @@ CAR_HIERARCHY = {
         'R-Line'
     ],
 
+    'Taos': [
+        'Life',
+        'Comfortline',
+        'Highline'
+    ],
+
+    'T-Cross': [
+        'TSI',
+        'Life',
+        'Style',
+        'R-Line'
+    ],
+
+    'T-Roc': [
+        'TSI',
+        'Life',
+        'Style',
+        'R-Line',
+        'R'
+    ],
+
+    'Taigo': [
+        'TSI',
+        'Life',
+        'Style',
+        'R-Line'
+    ],
+
     'Atlas': [
         'SE',
         'SEL',
@@ -951,6 +1155,21 @@ CAR_HIERARCHY = {
         'Style',
         'PanAmericana',
         'Aventura'
+    ],
+
+    'Caddy': [
+        'Cargo',
+        'Panel Van',
+        'Life',
+        'Maxi',
+        'California'
+    ],
+
+    'Touran': [
+        'TSI',
+        'TDI',
+        'Comfortline',
+        'Highline'
     ],
 
     'Sharan': [
@@ -997,6 +1216,38 @@ CAR_HIERARCHY = {
         'Ocean'
     ],
 
+    'Up!': [
+        'Move Up!',
+        'High Up!',
+        'GTI'
+    ],
+
+    'Fox': [
+        'Trendline'
+    ],
+
+    'Lupo': [
+        'Sport',
+        'GTI'
+    ],
+
+    'Vento': [
+        'Comfortline',
+        'Highline'
+    ],
+
+    'Bora': [
+        'Trendline',
+        'Highline'
+    ],
+
+    'ID.3': [
+        'Pure',
+        'Pro',
+        'Pro S',
+        'GTX'
+    ],
+
     'ID.4': [
         'Pure',
         'Pro',
@@ -1034,40 +1285,216 @@ CAR_HIERARCHY = {
     'Ford': {
     'Ranger': ['2.2 TDCi', '3.2 TDCi', '2.0 Bi-Turbo', 'Wildtrak', 'XLT', 'XL'],
     'Everest': ['Trend', 'Titanium', 'Limited', 'Platinum'],
+
+    'Focus': ['S', 'SE', 'Titanium', 'ST'],
+    'Fiesta': ['S', 'SE', 'ST'],
+    'Mondeo': ['Trend', 'Titanium'],
+
+    'Kuga': ['EcoBoost', 'Titanium'],
+
     'Explorer': ['XLT', 'Limited', 'ST'],
+
     'Mustang': ['GT V8', 'EcoBoost', 'Mach 1'],
+
+    # Very important for Kenya (commercial + imports)
     'Transit': ['Van', 'Bus', 'Custom'],
     'Tourneo': ['Connect', 'Custom'],
+
     'Edge': ['Titanium', 'Sport'],
+
+    'EcoSport': ['Trend', 'Titanium'],
+
     'F-150': ['XL', 'XLT', 'Lariat', 'Raptor'],
+
     'Bronco': ['Base', 'Big Bend', 'Wildtrak', 'Raptor'],
 },
 
     'Chevrolet': {
+    'Spark': ['LS', 'LT'],
+    'Aveo': ['LS', 'LT'],
+    'Cruze': ['LS', 'LT', 'Premier'],
+    'Sonic': ['LS', 'LT'],
+    'Optra': ['LS', 'LT'],
+
+    'Malibu': ['LS', 'LT', 'Premier'],
+    'Impala': ['LT', 'Premier'],
+
+    'Captiva': ['LS', 'LT'],
     'Trailblazer': ['LT', 'LTZ'],
+
+    'Equinox': ['LS', 'LT'],
+    'Traverse': ['LS', 'LT'],
+
     'Colorado': ['LT', 'Z71', 'High Country'],
+
     'Tahoe': ['LT', 'LTZ'],
     'Suburban': ['LT', 'Premier'],
 },
 
     'Hyundai': {
+    'i10': ['Base', 'Grand'],
+    'i20': ['Base', 'Active'],
+    'i30': ['Base', 'N Line'],
+
+    'Accent': ['GLS', 'Sport'],
+    'Elantra': ['SE', 'SEL', 'Limited'],
     'Sonata': ['SE', 'SEL', 'Hybrid'],
+
+    'i40': ['Sedan', 'Tourer'],
+
     'Tucson': ['GLS', 'Limited', 'N Line'],
     'Santa Fe': ['Sport', 'Limited', 'Calligraphy'],
+
+    'Kona': ['Base', 'Electric', 'N Line'],
+    'Creta': ['Base', 'SX'],
+    'Venue': ['Base', 'SX'],
+
     'Palisade': ['SEL', 'Limited', 'Calligraphy'],
+
+    'ix35': ['GLS', 'Limited'],
+    'ix20': ['GLS'],
+
     'Staria': ['Van', 'Tourer'],
+    'H-1': ['Van', 'Bus'],
+
+    'Ioniq': ['Hybrid', 'Electric'],
     'Ioniq 5': ['Standard', 'Long Range', 'AWD'],
     'Ioniq 6': ['Standard', 'Long Range'],
+
+    'Porter': ['Truck'],
+    'Mighty': ['Truck'],
 },
 
     'Kia': {
+    'Picanto': ['Base', 'EX', 'GT-Line'],
+    'Morning': ['Base', 'EX'],
+
+    'Rio': ['Base', 'EX', 'GT-Line'],
+
+    'Cerato': ['S', 'EX', 'GT', 'Forte'],
+
+    'Optima': ['EX', 'SX', 'Hybrid'],
+    'K5': ['LX', 'GT-Line'],
+
+    'Sportage': ['LX', 'EX', 'GT-Line'],
     'Sorento': ['LX', 'EX', 'SX'],
+    'Seltos': ['EX', 'GT-Line'],
+
+    'Stonic': ['EX', 'GT-Line'],
+
     'Carnival': ['LX', 'EX', 'SX'],
+    'Carens': ['LX', 'EX'],
+
+    'Niro': ['Hybrid', 'EV'],
+
     'EV6': ['Light', 'Wind', 'GT'],
     'EV9': ['Air', 'Earth', 'GT-Line'],
 },
 
   'Nissan': {
+    'March': [
+        'S', 'X', 'G', '12X', '12S',
+        'Bolero', 'NISMO'
+    ],
+
+    'Micra': [
+        'Visia', 'Acenta', 'Tekna',
+        'N-Connecta', 'Base'
+    ],
+
+    'Note': [
+        'S', 'X', 'G',
+        'Medalist',
+        'e-Power',
+        'e-Power X',
+        'e-Power Medalist',
+        'Autech',
+        'NISMO'
+    ],
+
+    'Note Aura': [
+        'G',
+        'e-Power',
+        'NISMO'
+    ],
+
+    'Tiida': [
+        '15M',
+        '18G',
+        'Axis',
+        'Latio'
+    ],
+
+    'Latio': [
+        'S',
+        'X',
+        'G'
+    ],
+
+    'Sunny': [
+        'EX',
+        'EX Saloon',
+        'Super Saloon',
+        'XL',
+        'XV'
+    ],
+
+    'Bluebird Sylphy': [
+        '15S',
+        '20M',
+        'G',
+        'X',
+        'Axis'
+    ],
+
+    'Almera': [
+        'S',
+        'SV',
+        'VL',
+        'NISMO'
+    ],
+
+    'Sylphy': [
+        'S',
+        'SV',
+        'Exclusive'
+    ],
+
+    'Sentra': [
+        'S',
+        'SV',
+        'SR',
+        'SR Turbo',
+        'NISMO'
+    ],
+
+    'Juke': [
+        'S',
+        'SV',
+        'SL',
+        'Tekna',
+        'NISMO RS'
+    ],
+
+    'Kicks': [
+        'S',
+        'SV',
+        'SR',
+        'X',
+        'e-Power',
+        'Autech'
+    ],
+
+    'Qashqai': [
+        'Visia',
+        'Acenta',
+        'N-Connecta',
+        'Tekna',
+        '2WD',
+        '4WD',
+        'e-Power'
+    ],
+
     'X-Trail': [
         '20S',
         '20X',
@@ -1098,6 +1525,15 @@ CAR_HIERARCHY = {
         'LE',
         'Platinum',
         'Rock Creek'
+    ],
+
+    'Terrano': [
+        'XE',
+        'XL',
+        'XV',
+        'Sport',
+        '2.0',
+        '4WD'
     ],
 
     'Patrol': [
@@ -1135,6 +1571,11 @@ CAR_HIERARCHY = {
         '4WD'
     ],
 
+    'Hardbody': [
+        'Single Cab',
+        'Double Cab'
+    ],
+
     'Frontier': [
         'S',
         'SV',
@@ -1142,6 +1583,16 @@ CAR_HIERARCHY = {
         'SL'
     ],
 
+    'Serena': [
+        'X',
+        'G',
+        'Highway Star',
+        'Highway Star V',
+        'S-Hybrid',
+        'e-Power',
+        'Autech'
+    ],
+
     'Elgrand': [
         '250 Highway Star',
         '250 XG',
@@ -1157,6 +1608,13 @@ CAR_HIERARCHY = {
         'NV350'
     ],
 
+    'NV200': [
+        'Vanette',
+        'DX',
+        'GX',
+        'Cargo'
+    ],
+
     'NV350': [
         'DX',
         'GX',
@@ -1167,6 +1625,35 @@ CAR_HIERARCHY = {
         'DX',
         'GX',
         '15-Seater'
+    ],
+
+    'Dayz': [
+        'S',
+        'X',
+        'Highway Star',
+        'Highway Star G'
+    ],
+
+    'Roox': [
+        'S',
+        'Highway Star'
+    ],
+
+    'Cube': [
+        '15X',
+        '15G',
+        'Rider'
+    ],
+
+    'Wingroad': [
+        '15M',
+        '18RX',
+        'Axis'
+    ],
+
+    'AD Van': [
+        'DX',
+        'VE'
     ],
 
     'Fuga': [
@@ -1233,99 +1720,124 @@ CAR_HIERARCHY = {
         'e-4ORCE'
     ],
 
-    'Elgrand': [
-        '250 Highway Star',
-        '250 XG',
-        '350 Highway Star',
-        '350 VIP',
-        'Rider'
-    ],
-
-    'Caravan': [
-        'DX',
-        'GX',
-        'Premium GX',
-        'NV350'
-    ],
-
-    'NV350': [
-        'DX',
-        'GX',
-        'Premium GX'
-    ],
-
-    'Urvan': [
-        'DX',
-        'GX',
-        '15-Seater'
-    ],
-
-    'Fuga': [
-        '250GT',
-        '370GT',
-        'Hybrid'
-    ],
-
-    'Cima': [
-        'Hybrid',
-        'VIP'
-    ],
-
-    'Skyline': [
-        '200GT',
-        '250GT',
-        '350GT',
-        '370GT',
-        '400R',
-        'GT-R'
-    ],
-
-    'GT-R': [
-        'Pure',
-        'Premium',
-        'Track Edition',
-        'NISMO',
-        'T-spec'
-    ],
-
-    '370Z': [
-        'Base',
-        'Sport',
-        'NISMO'
-    ],
-
-    '350Z': [
-        'Base',
-        'Touring',
-        'Track'
-    ],
-
-    'Z': [
-        'Sport',
-        'Performance',
-        'NISMO'
-    ],
-
-    'Leaf': [
-        'S',
-        'SV',
-        'SV Plus',
-        'SL',
-        'SL Plus',
-        'e+'
-    ],
-
-    'Ariya': [
-        'Engage',
-        'Venture+',
-        'Evolve',
-        'Empower+',
-        'Platinum+',
-        'e-4ORCE'
+    'Sakura': [
+        'X',
+        'G'
     ]
 },
 
    'Mazda': {
+    'Demio': [
+        '13C', '13S', '13S Touring',
+        '15C', '15S', '15S Touring',
+        'XD', 'XD Touring',
+        'SKYACTIV',
+        'Sport'
+    ],
+
+    'Mazda2': [
+        'Pure',
+        'Evolve',
+        'GT',
+        '15S',
+        'Hybrid',
+        'Skyactiv-G',
+        'Skyactiv-X'
+    ],
+
+    'Axela': [
+        '15C',
+        '15S',
+        '20C',
+        '20S',
+        '22XD',
+        'Hybrid'
+    ],
+
+    'Mazda3': [
+        'Base',
+        'Select',
+        'Preferred',
+        'Premium',
+        'Premium Plus',
+        '15S',
+        '20S',
+        '25S',
+        '2.0',
+        '2.5',
+        'Turbo',
+        'Skyactiv-G',
+        'Skyactiv-D',
+        'Skyactiv-X'
+    ],
+
+    'Atenza': [
+        '20S',
+        '25S',
+        'XD',
+        'XD L Package'
+    ],
+
+    'Mazda6': [
+        'Sport',
+        'Touring',
+        'Grand Touring',
+        'Signature',
+        '20S',
+        '25S',
+        '2.2D',
+        'Diesel',
+        'Turbo',
+        'Skyactiv-G'
+    ],
+
+    'CX-3': [
+        '15S',
+        '20S',
+        'XD',
+        'Touring',
+        'GT',
+        'Skyactiv-G',
+        'Skyactiv-D'
+    ],
+
+    'CX-30': [
+        '20S',
+        '25S',
+        'GT',
+        'Touring',
+        'Turbo',
+        'Skyactiv-G',
+        'Skyactiv-X'
+    ],
+
+    'CX-5': [
+        'Sport',
+        'Touring',
+        'Carbon Edition',
+        'Grand Touring',
+        'Grand Touring Reserve',
+        'Signature',
+        '20S',
+        '25S',
+        '25T',
+        '2.2D',
+        'Turbo',
+        'Skyactiv-G',
+        'Skyactiv-D'
+    ],
+
+    'CX-50': [
+        '2.5 S',
+        'Preferred',
+        'Premium',
+        'Premium Plus',
+        'Turbo',
+        'Turbo Meridian',
+        'Turbo Premium',
+        'Turbo Premium Plus'
+    ],
+
     'CX-7': [
         'Classic',
         'Luxury',
@@ -1374,6 +1886,31 @@ CAR_HIERARCHY = {
         'Turbo',
         'Turbo S',
         'PHEV'
+    ],
+
+    'MX-5': [
+        'Soft Top',
+        'RF',
+        'Sport',
+        'Club',
+        'Grand Touring'
+    ],
+
+    'MX-30': [
+        'EV',
+        'e-Skyactiv',
+        'R-EV'
+    ],
+
+    'RX-7': [
+        'Type R',
+        'Spirit R'
+    ],
+
+    'RX-8': [
+        'Type S',
+        'Type E',
+        'Spirit R'
     ],
 
     'BT-50': [
@@ -2738,21 +3275,8 @@ CAR_HIERARCHY = {
         'Aventador': ['S', 'SVJ'],
         'Revuelto': ['Hybrid V12'],
     },
-
-    # --- Additions: confirmed present (though rare) in Kenya's luxury market,
-    # not in the original list, always well above KES 5M. ---
-    'Bentley': {
-        'Bentayga': ['V8', 'S', 'Azure', 'Speed'],
-        'Continental GT': ['V8', 'S', 'Speed', 'GTC'],
-        'Flying Spur': ['V8', 'S', 'W12', 'Speed'],
-    },
-
-    'Rolls-Royce': {
-        'Cullinan': ['Standard', 'Black Badge'],
-        'Ghost': ['Standard', 'Extended', 'Black Badge'],
-        'Phantom': ['Standard', 'Extended'],
-    },
 }
+
 def get_combined_car_hierarchy():
     hierarchy = {
         make: {model: variants.copy() for model, variants in models.items()}
@@ -2965,554 +3489,41 @@ class CarForm(forms.ModelForm):
         choices=[],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-    @staticmethod
-    def get_body_type_choices():
-        try:
-            from .models import Car
-            body_type_counts = {}
-            for body_type, label in Car.BODY_TYPE_CHOICES:
-                count = Car.objects.filter(body_type=body_type, is_approved=True, is_sold=False).count()
-                if count > 0:
-                    body_type_counts[body_type] = (label, count)
-            
-            choices = [(body_type, f"{label} ({count})") for body_type, (label, count) in body_type_counts.items()]
-            return [('', '-- Select Body Type --')] + choices
-        except Exception:
-            return [('', '-- Select Body Type --')] + list(Car.BODY_TYPE_CHOICES)
-
-    @staticmethod
-    def get_doors_choices():
-        try:
-            from .models import Car
-            doors_counts = {}
-            for doors, label in Car.DOORS_CHOICES:
-                count = Car.objects.filter(doors=doors, is_approved=True, is_sold=False).count()
-                if count > 0:
-                    doors_counts[doors] = (label, count)
-            
-            choices = [(doors, f"{label} ({count})") for doors, (label, count) in doors_counts.items()]
-            return [('', '-- Select Doors --')] + choices
-        except Exception:
-            return [('', '-- Select Doors --')] + list(Car.DOORS_CHOICES)
-
-    @staticmethod
-    def get_seats_choices():
-        try:
-            from .models import Car
-            seats_choices = [
-                ('2', '2 Seats'),
-                ('4', '4 Seats'),
-                ('5', '5 Seats'),
-                ('7', '7 Seats'),
-                ('8', '8+ Seats'),
-            ]
-            seats_counts = {}
-            for seats, label in seats_choices:
-                count = Car.objects.filter(seats=int(seats), is_approved=True, is_sold=False).count()
-                if count > 0:
-                    seats_counts[seats] = (label, count)
-            
-            choices = [(seats, f"{label} ({count})") for seats, (label, count) in seats_counts.items()]
-            return [('', '-- Select Seats --')] + choices
-        except Exception:
-            return [('', '-- Select Seats --')] + [
-                ('2', '2 Seats'),
-                ('4', '4 Seats'),
-                ('5', '5 Seats'),
-                ('7', '7 Seats'),
-                ('8', '8+ Seats'),
-            ]
-
     variant = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- Select Variant --')],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-    
-    body_type = forms.ChoiceField(
-        required=False,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-    
-    doors = forms.ChoiceField(
-        required=False,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-    
-    seats = forms.ChoiceField(
-        required=False,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-    @staticmethod
-    def get_exterior_color_choices():
-        try:
-            from .models import Car
-            exterior_color_counts = {}
-            EXTERIOR_COLOR_CHOICES = sorted([
-                ('Arctic White', 'Arctic White'),
-                ('Black', 'Black'),
-                ('Blue', 'Blue'),
-                ('Bright Red', 'Bright Red'),
-                ('Bronze', 'Bronze'),
-                ('Brown', 'Brown'),
-                ('Burgundy', 'Burgundy'),
-                ('Candy Red', 'Candy Red'),
-                ('Champagne Gold', 'Champagne Gold'),
-                ('Charcoal Grey', 'Charcoal Grey'),
-                ('Cherry Red', 'Cherry Red'),
-                ('Chocolate Brown', 'Chocolate Brown'),
-                ('Copper', 'Copper'),
-                ('Copper Orange', 'Copper Orange'),
-                ('Cream', 'Cream'),
-                ('Dark Brown', 'Dark Brown'),
-                ('Dark Grey', 'Dark Grey'),
-                ('Electric Blue', 'Electric Blue'),
-                ('Emerald Green', 'Emerald Green'),
-                ('Forest Green', 'Forest Green'),
-                ('Gold', 'Gold'),
-                ('Grey', 'Grey'),
-                ('Gunmetal Grey', 'Gunmetal Grey'),
-                ('Ivory', 'Ivory'),
-                ('Jet Black', 'Jet Black'),
-                ('Light Blue', 'Light Blue'),
-                ('Light Grey', 'Light Grey'),
-                ('Lime Green', 'Lime Green'),
-                ('Matte Black', 'Matte Black'),
-                ('Matte Blue', 'Matte Blue'),
-                ('Matte Green', 'Matte Green'),
-                ('Matte Grey', 'Matte Grey'),
-                ('Matte Silver', 'Matte Silver'),
-                ('Metallic Silver', 'Metallic Silver'),
-                ('Midnight Blue', 'Midnight Blue'),
-                ('Mocha', 'Mocha'),
-                ('Multi-Color', 'Multi-Color'),
-                ('Mustard Yellow', 'Mustard Yellow'),
-                ('Nardo Grey', 'Nardo Grey'),
-                ('Navy Blue', 'Navy Blue'),
-                ('Olive Green', 'Olive Green'),
-                ('Orange', 'Orange'),
-                ('Other', 'Other'),
-                ('Pearl White', 'Pearl White'),
-                ('Pink', 'Pink'),
-                ('Purple', 'Purple'),
-                ('Red', 'Red'),
-                ('Royal Blue', 'Royal Blue'),
-                ('Ruby Red', 'Ruby Red'),
-                ('Slate Grey', 'Slate Grey'),
-                ('Sky Blue', 'Sky Blue'),
-                ('Steel Blue', 'Steel Blue'),
-                ('Sunflower Yellow', 'Sunflower Yellow'),
-                ('Teal', 'Teal'),
-                ('Titanium Silver', 'Titanium Silver'),
-                ('Turquoise', 'Turquoise'),
-                ('Two-Tone', 'Two-Tone'),
-                ('Violet', 'Violet'),
-                ('White', 'White'),
-                ('Wine Red', 'Wine Red'),
-                ('Yellow', 'Yellow'),
-            ])
-            EXTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in EXTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            
-            for color in EXTERIOR_COLOR_CHOICES:
-                count = Car.objects.filter(exterior_color=color[0], is_approved=True, is_sold=False).count()
-                if count > 0:
-                    exterior_color_counts[color[0]] = (color[1], count)
-            
-            choices = [(color, f"{label} ({count})") for color, (label, count) in exterior_color_counts.items()]
-            return [('', '-- Select Exterior Color --')] + choices
-        except Exception:
-            EXTERIOR_COLOR_CHOICES = sorted([
-                ('Arctic White', 'Arctic White'),
-                ('Black', 'Black'),
-                ('Blue', 'Blue'),
-                ('Bright Red', 'Bright Red'),
-                ('Bronze', 'Bronze'),
-                ('Brown', 'Brown'),
-                ('Burgundy', 'Burgundy'),
-                ('Candy Red', 'Candy Red'),
-                ('Champagne Gold', 'Champagne Gold'),
-                ('Charcoal Grey', 'Charcoal Grey'),
-                ('Cherry Red', 'Cherry Red'),
-                ('Chocolate Brown', 'Chocolate Brown'),
-                ('Copper', 'Copper'),
-                ('Copper Orange', 'Copper Orange'),
-                ('Cream', 'Cream'),
-                ('Dark Brown', 'Dark Brown'),
-                ('Dark Grey', 'Dark Grey'),
-                ('Electric Blue', 'Electric Blue'),
-                ('Emerald Green', 'Emerald Green'),
-                ('Forest Green', 'Forest Green'),
-                ('Gold', 'Gold'),
-                ('Grey', 'Grey'),
-                ('Gunmetal Grey', 'Gunmetal Grey'),
-                ('Ivory', 'Ivory'),
-                ('Jet Black', 'Jet Black'),
-                ('Light Blue', 'Light Blue'),
-                ('Light Grey', 'Light Grey'),
-                ('Lime Green', 'Lime Green'),
-                ('Matte Black', 'Matte Black'),
-                ('Matte Blue', 'Matte Blue'),
-                ('Matte Green', 'Matte Green'),
-                ('Matte Grey', 'Matte Grey'),
-                ('Matte Silver', 'Matte Silver'),
-                ('Metallic Silver', 'Metallic Silver'),
-                ('Midnight Blue', 'Midnight Blue'),
-                ('Mocha', 'Mocha'),
-                ('Multi-Color', 'Multi-Color'),
-                ('Mustard Yellow', 'Mustard Yellow'),
-                ('Nardo Grey', 'Nardo Grey'),
-                ('Navy Blue', 'Navy Blue'),
-                ('Olive Green', 'Olive Green'),
-                ('Orange', 'Orange'),
-                ('Other', 'Other'),
-                ('Pearl White', 'Pearl White'),
-                ('Pink', 'Pink'),
-                ('Purple', 'Purple'),
-                ('Red', 'Red'),
-                ('Royal Blue', 'Royal Blue'),
-                ('Ruby Red', 'Ruby Red'),
-                ('Slate Grey', 'Slate Grey'),
-                ('Sky Blue', 'Sky Blue'),
-                ('Steel Blue', 'Steel Blue'),
-                ('Sunflower Yellow', 'Sunflower Yellow'),
-                ('Teal', 'Teal'),
-                ('Titanium Silver', 'Titanium Silver'),
-                ('Turquoise', 'Turquoise'),
-                ('Two-Tone', 'Two-Tone'),
-                ('Violet', 'Violet'),
-                ('White', 'White'),
-                ('Wine Red', 'Wine Red'),
-                ('Yellow', 'Yellow'),
-            ])
-            EXTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in EXTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            return [('', '-- Select Exterior Color --')] + EXTERIOR_COLOR_CHOICES
-
     exterior_color = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- Select Exterior Color --')],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-    @staticmethod
-    def get_interior_color_choices():
-        try:
-            from .models import Car
-            interior_color_counts = {}
-            INTERIOR_COLOR_CHOICES = sorted([
-                ('Anthracite', 'Anthracite'),
-                ('Beige', 'Beige'),
-                ('Black', 'Black'),
-                ('Black / Beige', 'Black / Beige'),
-                ('Black / Blue', 'Black / Blue'),
-                ('Black / Brown', 'Black / Brown'),
-                ('Black / Grey', 'Black / Grey'),
-                ('Black / Red', 'Black / Red'),
-                ('Black / White', 'Black / White'),
-                ('Blue', 'Blue'),
-                ('Brown', 'Brown'),
-                ('Brown / Beige', 'Brown / Beige'),
-                ('Burgundy', 'Burgundy'),
-                ('Camel', 'Camel'),
-                ('Charcoal', 'Charcoal'),
-                ('Chocolate Brown', 'Chocolate Brown'),
-                ('Cream', 'Cream'),
-                ('Dark Brown', 'Dark Brown'),
-                ('Dark Grey', 'Dark Grey'),
-                ('Espresso Brown', 'Espresso Brown'),
-                ('Green', 'Green'),
-                ('Grey', 'Grey'),
-                ('Ivory', 'Ivory'),
-                ('Jet Black', 'Jet Black'),
-                ('Light Grey', 'Light Grey'),
-                ('Mocha', 'Mocha'),
-                ('Navy Blue', 'Navy Blue'),
-                ('Orange', 'Orange'),
-                ('Other', 'Other'),
-                ('Oyster', 'Oyster'),
-                ('Red', 'Red'),
-                ('Red / Black', 'Red / Black'),
-                ('Saddle Tan', 'Saddle Tan'),
-                ('Sand Beige', 'Sand Beige'),
-                ('Tan', 'Tan'),
-                ('Tan / Black', 'Tan / Black'),
-                ('Taupe', 'Taupe'),
-                ('White', 'White'),
-                ('White / Black', 'White / Black'),
-            ])
-            INTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            
-            for color in INTERIOR_COLOR_CHOICES:
-                count = Car.objects.filter(interior_color=color[0], is_approved=True, is_sold=False).count()
-                if count > 0:
-                    interior_color_counts[color[0]] = (color[1], count)
-            
-            choices = [(color, f"{label} ({count})") for color, (label, count) in interior_color_counts.items()]
-            return [('', '-- Select Interior Color --')] + choices
-        except Exception:
-            INTERIOR_COLOR_CHOICES = sorted([
-                ('Anthracite', 'Anthracite'),
-                ('Beige', 'Beige'),
-                ('Black', 'Black'),
-                ('Black / Beige', 'Black / Beige'),
-                ('Black / Blue', 'Black / Blue'),
-                ('Black / Brown', 'Black / Brown'),
-                ('Black / Grey', 'Black / Grey'),
-                ('Black / Red', 'Black / Red'),
-                ('Black / White', 'Black / White'),
-                ('Blue', 'Blue'),
-                ('Brown', 'Brown'),
-                ('Brown / Beige', 'Brown / Beige'),
-                ('Burgundy', 'Burgundy'),
-                ('Camel', 'Camel'),
-                ('Charcoal', 'Charcoal'),
-                ('Chocolate Brown', 'Chocolate Brown'),
-                ('Cream', 'Cream'),
-                ('Dark Brown', 'Dark Brown'),
-                ('Dark Grey', 'Dark Grey'),
-                ('Espresso Brown', 'Espresso Brown'),
-                ('Green', 'Green'),
-                ('Grey', 'Grey'),
-                ('Ivory', 'Ivory'),
-                ('Jet Black', 'Jet Black'),
-                ('Light Grey', 'Light Grey'),
-                ('Mocha', 'Mocha'),
-                ('Navy Blue', 'Navy Blue'),
-                ('Orange', 'Orange'),
-                ('Other', 'Other'),
-                ('Oyster', 'Oyster'),
-                ('Red', 'Red'),
-                ('Red / Black', 'Red / Black'),
-                ('Saddle Tan', 'Saddle Tan'),
-                ('Sand Beige', 'Sand Beige'),
-                ('Tan', 'Tan'),
-                ('Tan / Black', 'Tan / Black'),
-                ('Taupe', 'Taupe'),
-                ('White', 'White'),
-                ('White / Black', 'White / Black'),
-            ])
-            INTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            return [('', '-- Select Interior Color --')] + INTERIOR_COLOR_CHOICES
-
     interior_color = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- Select Interior Color --')],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-    @staticmethod
-    def get_seat_material_choices():
-        try:
-            from .models import Car
-            seat_material_counts = {}
-            SEAT_MATERIAL_CHOICES = sorted([
-                ('Alcantara', 'Alcantara'),
-                ('Cloth', 'Cloth'),
-                ('Fabric', 'Fabric'),
-                ('Leather', 'Leather'),
-                ('Leatherette', 'Leatherette'),
-                ('Mixed Leather / Alcantara', 'Mixed Leather / Alcantara'),
-                ('Mixed Leather / Cloth', 'Mixed Leather / Cloth'),
-                ('Nappa Leather', 'Nappa Leather'),
-                ('Other', 'Other'),
-                ('Premium Leather', 'Premium Leather'),
-                ('Suede', 'Suede'),
-                ('Synthetic Leather', 'Synthetic Leather'),
-                ('Velour', 'Velour'),
-                ('Vinyl', 'Vinyl'),
-            ])
-            SEAT_MATERIAL_CHOICES = [('Other', 'Other')] + [choice for choice in SEAT_MATERIAL_CHOICES if choice[0] != 'Other']
-            
-            for material in SEAT_MATERIAL_CHOICES:
-                count = Car.objects.filter(seat_material=material[0], is_approved=True, is_sold=False).count()
-                if count > 0:
-                    seat_material_counts[material[0]] = (material[1], count)
-            
-            choices = [(material, f"{label} ({count})") for material, (label, count) in seat_material_counts.items()]
-            return [('', '-- Select Seat Material --')] + choices
-        except Exception:
-            SEAT_MATERIAL_CHOICES = sorted([
-                ('Alcantara', 'Alcantara'),
-                ('Cloth', 'Cloth'),
-                ('Fabric', 'Fabric'),
-                ('Leather', 'Leather'),
-                ('Leatherette', 'Leatherette'),
-                ('Mixed Leather / Alcantara', 'Mixed Leather / Alcantara'),
-                ('Mixed Leather / Cloth', 'Mixed Leather / Cloth'),
-                ('Nappa Leather', 'Nappa Leather'),
-                ('Other', 'Other'),
-                ('Premium Leather', 'Premium Leather'),
-                ('Suede', 'Suede'),
-                ('Synthetic Leather', 'Synthetic Leather'),
-                ('Velour', 'Velour'),
-                ('Vinyl', 'Vinyl'),
-            ])
-            SEAT_MATERIAL_CHOICES = [('Other', 'Other')] + [choice for choice in SEAT_MATERIAL_CHOICES if choice[0] != 'Other']
-            return [('', '-- Select Seat Material --')] + SEAT_MATERIAL_CHOICES
-
     seat_material = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- Select Seat Material --')],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-    @staticmethod
-    def get_interior_trim_choices():
-        try:
-            from .models import Car
-            interior_trim_counts = {}
-            INTERIOR_TRIM_CHOICES = sorted([
-                ('Aluminum', 'Aluminum'),
-                ('Brushed Aluminum', 'Brushed Aluminum'),
-                ('Carbon Fiber', 'Carbon Fiber'),
-                ('Carbon Fiber Look', 'Carbon Fiber Look'),
-                ('Chrome', 'Chrome'),
-                ('Gloss Wood', 'Gloss Wood'),
-                ('Leather Wrapped', 'Leather Wrapped'),
-                ('Matte Wood', 'Matte Wood'),
-                ('Mixed Materials', 'Mixed Materials'),
-                ('Open-Pore Wood', 'Open-Pore Wood'),
-                ('Other', 'Other'),
-                ('Piano Black', 'Piano Black'),
-                ('Satin Chrome', 'Satin Chrome'),
-                ('Wood Trim', 'Wood Trim'),
-            ])
-            INTERIOR_TRIM_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_TRIM_CHOICES if choice[0] != 'Other']
-            
-            for trim in INTERIOR_TRIM_CHOICES:
-                count = Car.objects.filter(interior_trim=trim[0], is_approved=True, is_sold=False).count()
-                if count > 0:
-                    interior_trim_counts[trim[0]] = (trim[1], count)
-            
-            choices = [(trim, f"{label} ({count})") for trim, (label, count) in interior_trim_counts.items()]
-            return [('', '-- Select Interior Trim --')] + choices
-        except Exception:
-            INTERIOR_TRIM_CHOICES = sorted([
-                ('Aluminum', 'Aluminum'),
-                ('Brushed Aluminum', 'Brushed Aluminum'),
-                ('Carbon Fiber', 'Carbon Fiber'),
-                ('Carbon Fiber Look', 'Carbon Fiber Look'),
-                ('Chrome', 'Chrome'),
-                ('Gloss Wood', 'Gloss Wood'),
-                ('Leather Wrapped', 'Leather Wrapped'),
-                ('Matte Wood', 'Matte Wood'),
-                ('Mixed Materials', 'Mixed Materials'),
-                ('Open-Pore Wood', 'Open-Pore Wood'),
-                ('Other', 'Other'),
-                ('Piano Black', 'Piano Black'),
-                ('Satin Chrome', 'Satin Chrome'),
-                ('Wood Trim', 'Wood Trim'),
-            ])
-            INTERIOR_TRIM_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_TRIM_CHOICES if choice[0] != 'Other']
-            return [('', '-- Select Interior Trim --')] + INTERIOR_TRIM_CHOICES
-
-    @staticmethod
-    def get_fuel_type_choices():
-        try:
-            from .models import Car
-            fuel_type_counts = {}
-            for fuel_type, label in Car.FUEL_CHOICES:
-                count = Car.objects.filter(fuel_type=fuel_type, is_approved=True, is_sold=False).count()
-                if count > 0:
-                    fuel_type_counts[fuel_type] = (label, count)
-            
-            choices = [(fuel_type, f"{label} ({count})") for fuel_type, (label, count) in fuel_type_counts.items()]
-            return [('', '-- Select Fuel Type --')] + choices
-        except Exception:
-            return [('', '-- Select Fuel Type --')] + list(Car.FUEL_CHOICES)
-
-    @staticmethod
-    def get_transmission_choices():
-        try:
-            from .models import Car
-            transmission_counts = {}
-            for transmission, label in Car.TRANSMISSION_CHOICES:
-                count = Car.objects.filter(transmission=transmission, is_approved=True, is_sold=False).count()
-                if count > 0:
-                    transmission_counts[transmission] = (label, count)
-            
-            choices = [(transmission, f"{label} ({count})") for transmission, (label, count) in transmission_counts.items()]
-            return [('', '-- Select Transmission --')] + choices
-        except Exception:
-            return [('', '-- Select Transmission --')] + list(Car.TRANSMISSION_CHOICES)
-
-    @staticmethod
-    def get_condition_choices():
-        try:
-            from .models import Car
-            condition_counts = {}
-            for condition, label in Car.CONDITION_CHOICES:
-                count = Car.objects.filter(condition=condition, is_approved=True, is_sold=False).count()
-                if count > 0:
-                    condition_counts[condition] = (label, count)
-            
-            choices = [(condition, f"{label} ({count})") for condition, (label, count) in condition_counts.items()]
-            return [('', '-- Select Condition --')] + choices
-        except Exception:
-            return [('', '-- Select Condition --')] + list(Car.CONDITION_CHOICES)
-
-    fuel_type = forms.ChoiceField(
-        required=True,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-    
-    transmission = forms.ChoiceField(
-        required=True,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-    
-    condition = forms.ChoiceField(
-        required=True,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-
     interior_trim = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- Select Interior Trim --')],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     
-    @staticmethod
-    def get_fuel_economy_source_choices():
-        try:
-            from .models import Car
-            fuel_economy_source_counts = {}
-            for source, label in Car.FUEL_ECONOMY_SOURCE_CHOICES:
-                count = Car.objects.filter(fuel_economy_source=source, is_approved=True, is_sold=False).count()
-                if count > 0:
-                    fuel_economy_source_counts[source] = (label, count)
-            
-            choices = [(source, f"{label} ({count})") for source, (label, count) in fuel_economy_source_counts.items()]
-            return [('', '-- Select Fuel Economy Source --')] + choices
-        except Exception:
-            return [('', '-- Select Fuel Economy Source --')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES)
-
-    @staticmethod
-    def get_fuel_economy_choices():
-        try:
-            from .models import Car
-            fuel_economy_counts = {}
-            for economy, label in Car.FUEL_ECONOMY_CHOICES:
-                count = Car.objects.filter(fuel_economy_combined=economy, is_approved=True, is_sold=False).count()
-                if count > 0:
-                    fuel_economy_counts[economy] = (label, count)
-            
-            choices = [(economy, f"{label} ({count})") for economy, (label, count) in fuel_economy_counts.items()]
-            return [('', '-- Select Fuel Economy --')] + choices
-        except Exception:
-            return [('', '-- Select Fuel Economy --')] + list(Car.FUEL_ECONOMY_CHOICES)
-
     fuel_economy_source = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- Select Fuel Economy Source --')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     
     fuel_economy_combined = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- Select Fuel Economy --')] + list(Car.FUEL_ECONOMY_CHOICES),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
@@ -3522,7 +3533,7 @@ class CarForm(forms.ModelForm):
                  'fuel_type', 'transmission', 'condition', 'color', 'exterior_color', 'interior_color', 'seat_material', 'interior_trim', 'seats',
                  'engine_size', 'doors', 'body_type', 'previous_owners', 'number_of_keys',
                  'fuel_economy_source', 'fuel_economy_combined',
-                 'description', 'main_image', 'image2', 'image3', 'image4', 'features')
+                 'description', 'main_image', 'features')
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -3541,17 +3552,17 @@ class CarForm(forms.ModelForm):
                 'class': 'form-control',
                 'placeholder': 'Mileage (km)'
             }),
-            'fuel_type': forms.Select(attrs={'class': 'form-select'}, choices=[]),
-            'transmission': forms.Select(attrs={'class': 'form-select'}, choices=[]),
-            'condition': forms.Select(attrs={'class': 'form-select'}, choices=[]),
+            'fuel_type': forms.Select(attrs={'class': 'form-select'}),
+            'transmission': forms.Select(attrs={'class': 'form-select'}),
+            'condition': forms.Select(attrs={'class': 'form-select'}),
             'color': forms.TextInput(attrs={
                 'class': 'form-control',
                 'placeholder': 'Color'
             }),
-            'exterior_color': forms.Select(attrs={'class': 'form-select'}, choices=[]),
-            'interior_color': forms.Select(attrs={'class': 'form-select'}, choices=[]),
-            'seat_material': forms.Select(attrs={'class': 'form-select'}, choices=[]),
-            'interior_trim': forms.Select(attrs={'class': 'form-select'}, choices=[]),
+            'exterior_color': forms.Select(attrs={'class': 'form-select'}),
+            'interior_color': forms.Select(attrs={'class': 'form-select'}),
+            'seat_material': forms.Select(attrs={'class': 'form-select'}),
+            'interior_trim': forms.Select(attrs={'class': 'form-select'}),
             'seats': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'placeholder': 'Number of seats'
@@ -3587,71 +3598,10 @@ class CarForm(forms.ModelForm):
         self.fields['model'].choices = self.get_model_choices(make_value)
         self.fields['variant'].choices = self.get_variant_choices(make_value, model_value)
 
-        try:
-            self.fields['exterior_color'].choices = self.get_exterior_color_choices()
-        except Exception:
-            self.fields['exterior_color'].choices = [('', '-- Select Exterior Color --')]
-        
-        try:
-            self.fields['interior_color'].choices = self.get_interior_color_choices()
-        except Exception:
-            self.fields['interior_color'].choices = [('', '-- Select Interior Color --')]
-        
-        try:
-            self.fields['seat_material'].choices = self.get_seat_material_choices()
-        except Exception:
-            self.fields['seat_material'].choices = [('', '-- Select Seat Material --')]
-        
-        try:
-            self.fields['interior_trim'].choices = self.get_interior_trim_choices()
-        except Exception:
-            self.fields['interior_trim'].choices = [('', '-- Select Interior Trim --')]
-        
-        try:
-            self.fields['body_type'].choices = self.get_body_type_choices()
-        except Exception:
-            self.fields['body_type'].choices = [('', '-- Select Body Type --')] + list(Car.BODY_TYPE_CHOICES)
-        
-        try:
-            self.fields['doors'].choices = self.get_doors_choices()
-        except Exception:
-            self.fields['doors'].choices = [('', '-- Select Doors --')] + list(Car.DOORS_CHOICES)
-        
-        try:
-            self.fields['seats'].choices = self.get_seats_choices()
-        except Exception:
-            self.fields['seats'].choices = [('', '-- Select Seats --')] + [
-                ('2', '2 Seats'),
-                ('4', '4 Seats'),
-                ('5', '5 Seats'),
-                ('7', '7 Seats'),
-                ('8', '8+ Seats'),
-            ]
-        
-        try:
-            self.fields['fuel_type'].choices = self.get_fuel_type_choices()
-        except Exception:
-            self.fields['fuel_type'].choices = [('', '-- Select Fuel Type --')] + list(Car.FUEL_CHOICES)
-        
-        try:
-            self.fields['transmission'].choices = self.get_transmission_choices()
-        except Exception:
-            self.fields['transmission'].choices = [('', '-- Select Transmission --')] + list(Car.TRANSMISSION_CHOICES)
-        
-        try:
-            self.fields['condition'].choices = self.get_condition_choices()
-        except Exception:
-            self.fields['condition'].choices = [('', '-- Select Condition --')] + list(Car.CONDITION_CHOICES)
-        
-        try:
-            self.fields['fuel_economy_source'].choices = self.get_fuel_economy_source_choices()
-        except Exception:
-            self.fields['fuel_economy_source'].choices = [('', '-- Select Fuel Economy Source --')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES)
-        
-        try:
-            self.fields['fuel_economy_combined'].choices = self.get_fuel_economy_choices()
-        except Exception:
-            self.fields['fuel_economy_combined'].choices = [('', '-- Select Fuel Economy --')] + list(Car.FUEL_ECONOMY_CHOICES)
+        self.fields['exterior_color'].choices = [('', '-- Select Exterior Color --')] + CarSearchForm.EXTERIOR_COLOR_CHOICES
+        self.fields['interior_color'].choices = [('', '-- Select Interior Color --')] + CarSearchForm.INTERIOR_COLOR_CHOICES
+        self.fields['seat_material'].choices = [('', '-- Select Seat Material --')] + CarSearchForm.SEAT_MATERIAL_CHOICES
+        self.fields['interior_trim'].choices = [('', '-- Select Interior Trim --')] + CarSearchForm.INTERIOR_TRIM_CHOICES
 
         if make_value and model_value and variant_value:
             variant_values = [choice[0] for choice in self.fields['variant'].choices]
@@ -3661,33 +3611,16 @@ class CarForm(forms.ModelForm):
     @staticmethod
     def get_make_choices():
         try:
-            from .models import Car
             hierarchy = get_combined_car_hierarchy()
             all_makes = sorted(hierarchy.keys())
-            
-            # Get counts for each make from the database
-            make_counts = {}
-            for make in all_makes:
-                count = Car.objects.filter(make=make, is_approved=True, is_sold=False).count()
-                if count > 0:
-                    make_counts[make] = count
-            
-            # Format choices with counts
-            choices = [(make, f"{make} ({make_counts[make]})") for make in all_makes if make in make_counts]
-            return [('', 'Any')] + choices
         except Exception:
-            # Fallback to original behavior if there's an error
-            try:
-                hierarchy = get_combined_car_hierarchy()
-                all_makes = sorted(hierarchy.keys())
-            except Exception:
-                all_makes = sorted(set(CAR_HIERARCHY.keys()))
-            return [('', 'Any')] + [(make, make) for make in all_makes]
+            all_makes = sorted(set(CAR_HIERARCHY.keys()))
+        return [('', '-- Select Make --')] + [(make, make) for make in all_makes]
 
     @staticmethod
     def get_model_choices(make=None):
         if not make:
-            return [('', 'Any')]
+            return [('', '-- Select Make First --')]
 
         models = set()
         try:
@@ -3696,29 +3629,14 @@ class CarForm(forms.ModelForm):
         except Exception:
             models.update(CAR_HIERARCHY.get(make, {}).keys())
 
-        # Get counts for each model from the database
-        try:
-            from .models import Car
-            model_counts = {}
-            for model in sorted(models):
-                if model:
-                    count = Car.objects.filter(make=make, model=model, is_approved=True, is_sold=False).count()
-                    if count > 0:
-                        model_counts[model] = count
-            
-            # Format choices with counts
-            choices = [(model, f"{model} ({model_counts[model]})") for model in sorted(models) if model in model_counts]
-            return [('', 'Any')] + choices
-        except Exception:
-            # Fallback to original behavior if there's an error
-            return [('', 'Any')] + [(model, model) for model in sorted(models) if model]
+        return [('', '-- Select Model --')] + [(model, model) for model in sorted(models) if model]
 
     @staticmethod
     def get_variant_choices(make=None, model=None):
         if not make:
-            return [('', 'Any')]
+            return [('', '-- Select Make First --')]
         if not model:
-            return [('', 'Any')]
+            return [('', '-- Select Model First --')]
 
         variants = []
         try:
@@ -3727,23 +3645,7 @@ class CarForm(forms.ModelForm):
         except Exception:
             variants = CAR_HIERARCHY.get(make, {}).get(model, [])
         variants = [v for v in sorted(set(v for v in variants if v))]
-        
-        # Get counts for each variant from the database
-        try:
-            from .models import Car
-            variant_counts = {}
-            for variant in variants:
-                if variant:
-                    count = Car.objects.filter(make=make, model=model, variant=variant, is_approved=True, is_sold=False).count()
-                    if count > 0:
-                        variant_counts[variant] = count
-            
-            # Format choices with counts
-            choices = [(variant, f"{variant} ({variant_counts[variant]})") for variant in variants if variant in variant_counts]
-            return [('', 'Any')] + choices
-        except Exception:
-            # Fallback to original behavior if there's an error
-            return [('', 'Any')] + [(variant, variant) for variant in variants]
+        return [('', '-- Select Variant --')] + [(variant, variant) for variant in variants]
 
 
 class ReviewForm(forms.ModelForm):
@@ -3835,99 +3737,18 @@ class ConversationMessageForm(forms.Form):
 
 class CarSearchForm(forms.Form):
     @staticmethod
-    def _apply_filters_to_queryset(queryset, filters):
-        """Helper method to apply filters to a queryset"""
-        if filters:
-            if filters.get('make'):
-                queryset = queryset.filter(make=filters['make'])
-            if filters.get('model'):
-                queryset = queryset.filter(model=filters['model'])
-            if filters.get('variant'):
-                queryset = queryset.filter(variant=filters['variant'])
-            if filters.get('fuel_type'):
-                queryset = queryset.filter(fuel_type=filters['fuel_type'])
-            if filters.get('transmission'):
-                queryset = queryset.filter(transmission=filters['transmission'])
-            if filters.get('condition'):
-                queryset = queryset.filter(condition=filters['condition'])
-            if filters.get('body_type'):
-                queryset = queryset.filter(body_type=filters['body_type'])
-            if filters.get('doors'):
-                queryset = queryset.filter(doors=filters['doors'])
-            if filters.get('seats'):
-                queryset = queryset.filter(seats=filters['seats'])
-            if filters.get('exterior_color'):
-                queryset = queryset.filter(exterior_color=filters['exterior_color'])
-            if filters.get('interior_color'):
-                queryset = queryset.filter(interior_color=filters['interior_color'])
-            if filters.get('seat_material'):
-                queryset = queryset.filter(seat_material=filters['seat_material'])
-            if filters.get('interior_trim'):
-                queryset = queryset.filter(interior_trim=filters['interior_trim'])
-            if filters.get('number_of_keys'):
-                queryset = queryset.filter(number_of_keys=filters['number_of_keys'])
-            if filters.get('previous_owners'):
-                queryset = queryset.filter(previous_owners=filters['previous_owners'])
-            if filters.get('fuel_economy_source'):
-                queryset = queryset.filter(fuel_economy_source=filters['fuel_economy_source'])
-            if filters.get('fuel_economy_combined'):
-                queryset = queryset.filter(fuel_economy_combined=filters['fuel_economy_combined'])
-            if filters.get('value_source'):
-                queryset = queryset.filter(value_source=filters['value_source'])
-            if filters.get('year_from'):
-                queryset = queryset.filter(year__gte=filters['year_from'])
-            if filters.get('year_to'):
-                queryset = queryset.filter(year__lte=filters['year_to'])
-            if filters.get('price_from'):
-                queryset = queryset.filter(price__gte=filters['price_from'])
-            if filters.get('price_to'):
-                queryset = queryset.filter(price__lte=filters['price_to'])
-            if filters.get('mileage_from'):
-                queryset = queryset.filter(mileage__gte=filters['mileage_from'])
-            if filters.get('mileage_to'):
-                queryset = queryset.filter(mileage__lte=filters['mileage_to'])
-            if filters.get('engine_size_from'):
-                queryset = queryset.filter(engine_size=filters['engine_size_from'])
-            if filters.get('engine_size_to'):
-                queryset = queryset.filter(engine_size=filters['engine_size_to'])
-        return queryset
-
-    @staticmethod
-    def get_make_choices(filters=None):
+    def get_make_choices():
         try:
-            from .models import Car
             hierarchy = get_combined_car_hierarchy()
             all_makes = sorted(hierarchy.keys())
-            
-            # Build base queryset with filters (excluding make itself)
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_make = {k: v for k, v in filters.items() if k != 'make'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_make)
-            
-            # Get counts for each make from the database
-            make_counts = {}
-            for make in all_makes:
-                count = queryset.filter(make=make).count()
-                if count > 0:
-                    make_counts[make] = count
-            
-            # Format choices without counts
-            choices = [(make, make) for make in all_makes if make in make_counts]
-            return [('', 'Any')] + choices
         except Exception:
-            # Fallback to original behavior if there's an error
-            try:
-                hierarchy = get_combined_car_hierarchy()
-                all_makes = sorted(hierarchy.keys())
-            except Exception:
-                all_makes = sorted(set(CAR_HIERARCHY.keys()))
-            return [('', 'Any')] + [(make, make) for make in all_makes]
+            all_makes = sorted(set(CAR_HIERARCHY.keys()))
+        return [('', '-- All Makes --')] + [(make, make) for make in all_makes]
 
     @staticmethod
-    def get_model_choices(make=None, filters=None):
+    def get_model_choices(make=None):
         if not make:
-            return [('', 'Any')]
+            return [('', '-- Select Make First --')]
 
         models = set()
         try:
@@ -3936,35 +3757,10 @@ class CarSearchForm(forms.Form):
         except Exception:
             models.update(CAR_HIERARCHY.get(make, {}).keys())
 
-        # Build base queryset with filters
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            
-            # Apply make filter
-            queryset = queryset.filter(make=make)
-            
-            # Apply other filters (excluding model itself)
-            if filters:
-                filters_without_model = {k: v for k, v in filters.items() if k != 'model'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_model)
-            
-            model_counts = {}
-            for model in sorted(models):
-                if model:
-                    count = queryset.filter(model=model).count()
-                    if count > 0:
-                        model_counts[model] = count
-            
-            # Format choices without counts
-            choices = [(model, model) for model in sorted(models) if model in model_counts]
-            return [('', 'Any')] + choices
-        except Exception:
-            # Fallback to original behavior if there's an error
-            return [('', 'Any')] + [(model, model) for model in sorted(models) if model]
+        return [('', '-- All Models --')] + [(model, model) for model in sorted(models) if model]
 
     @staticmethod
-    def get_variant_choices(make=None, model=None, filters=None):
+    def get_variant_choices(make=None, model=None):
         if not make:
             return [('', '-- Select Make First --')]
         if not model:
@@ -3977,33 +3773,7 @@ class CarSearchForm(forms.Form):
         except Exception:
             variants = CAR_HIERARCHY.get(make, {}).get(model, [])
         variants = [v for v in sorted(set(v for v in variants if v))]
-        
-        # Get counts for each variant from the database
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            
-            # Apply make and model filters
-            queryset = queryset.filter(make=make, model=model)
-            
-            # Apply other filters (excluding variant itself)
-            if filters:
-                filters_without_variant = {k: v for k, v in filters.items() if k != 'variant'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_variant)
-            
-            variant_counts = {}
-            for variant in variants:
-                if variant:
-                    count = queryset.filter(variant=variant).count()
-                    if count > 0:
-                        variant_counts[variant] = count
-            
-            # Format choices without counts
-            choices = [(variant, variant) for variant in variants if variant in variant_counts]
-            return [('', 'Any')] + choices
-        except Exception:
-            # Fallback to original behavior if there's an error
-            return [('', '-- All Variants --')] + [(variant, variant) for variant in variants]
+        return [('', '-- All Variants --')] + [(variant, variant) for variant in variants]
 
     make = forms.ChoiceField(
         required=False,
@@ -4031,179 +3801,16 @@ class CarSearchForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        
-        # Build filters dictionary from current form data
-        filters = {}
-        if self.data:
-            filters = {
-                'make': self.data.get('make'),
-                'model': self.data.get('model'),
-                'variant': self.data.get('variant'),
-                'fuel_type': self.data.get('fuel_type'),
-                'transmission': self.data.get('transmission'),
-                'condition': self.data.get('condition'),
-                'body_type': self.data.get('body_type'),
-                'doors': self.data.get('doors'),
-                'seats': self.data.get('seats'),
-                'exterior_color': self.data.get('exterior_color'),
-                'interior_color': self.data.get('interior_color'),
-                'seat_material': self.data.get('seat_material'),
-                'interior_trim': self.data.get('interior_trim'),
-                'number_of_keys': self.data.get('number_of_keys'),
-                'previous_owners': self.data.get('previous_owners'),
-                'fuel_economy_source': self.data.get('fuel_economy_source'),
-                'fuel_economy_combined': self.data.get('fuel_economy_combined'),
-                'value_source': self.data.get('value_source'),
-                'year_from': self.data.get('year_from'),
-                'year_to': self.data.get('year_to'),
-                'price_from': self.data.get('price_from'),
-                'price_to': self.data.get('price_to'),
-                'mileage_from': self.data.get('mileage_from'),
-                'mileage_to': self.data.get('mileage_to'),
-                'engine_size_from': self.data.get('engine_size_from'),
-                'engine_size_to': self.data.get('engine_size_to'),
-            }
-        elif self.initial:
-            filters = {
-                'make': self.initial.get('make'),
-                'model': self.initial.get('model'),
-                'variant': self.initial.get('variant'),
-                'fuel_type': self.initial.get('fuel_type'),
-                'transmission': self.initial.get('transmission'),
-                'condition': self.initial.get('condition'),
-                'body_type': self.initial.get('body_type'),
-                'doors': self.initial.get('doors'),
-                'seats': self.initial.get('seats'),
-                'exterior_color': self.initial.get('exterior_color'),
-                'interior_color': self.initial.get('interior_color'),
-                'seat_material': self.initial.get('seat_material'),
-                'interior_trim': self.initial.get('interior_trim'),
-                'number_of_keys': self.initial.get('number_of_keys'),
-                'previous_owners': self.initial.get('previous_owners'),
-                'fuel_economy_source': self.initial.get('fuel_economy_source'),
-                'fuel_economy_combined': self.initial.get('fuel_economy_combined'),
-                'value_source': self.initial.get('value_source'),
-                'year_from': self.initial.get('year_from'),
-                'year_to': self.initial.get('year_to'),
-                'price_from': self.initial.get('price_from'),
-                'price_to': self.initial.get('price_to'),
-                'mileage_from': self.initial.get('mileage_from'),
-                'mileage_to': self.initial.get('mileage_to'),
-                'engine_size_from': self.initial.get('engine_size_from'),
-                'engine_size_to': self.initial.get('engine_size_to'),
-            }
-        
-        # Remove None values from filters
-        filters = {k: v for k, v in filters.items() if v}
-        
         try:
-            self.fields['make'].choices = self.get_make_choices(filters)
+            self.fields['make'].choices = self.get_make_choices()
         except Exception:
             self.fields['make'].choices = [('', '-- All Makes --')]
 
-        selected_make = filters.get('make')
-        selected_model = filters.get('model')
+        selected_make = self.data.get('make') or self.initial.get('make')
+        selected_model = self.data.get('model') or self.initial.get('model')
 
-        self.fields['model'].choices = self.get_model_choices(selected_make, filters)
-        self.fields['variant'].choices = self.get_variant_choices(selected_make, selected_model, filters)
-        
-        # Initialize dynamic choices for other filters
-        try:
-            self.fields['fuel_type'].choices = self.get_fuel_type_choices(filters)
-        except Exception:
-            self.fields['fuel_type'].choices = [('', '-- All Fuel Types --')] + list(Car.FUEL_CHOICES)
-        
-        try:
-            self.fields['transmission'].choices = self.get_transmission_choices(filters)
-        except Exception:
-            self.fields['transmission'].choices = [('', '-- All Transmissions --')] + list(Car.TRANSMISSION_CHOICES)
-        
-        try:
-            self.fields['condition'].choices = self.get_condition_choices(filters)
-        except Exception:
-            self.fields['condition'].choices = [('', '-- All Conditions --')] + list(Car.CONDITION_CHOICES)
-        
-        try:
-            self.fields['body_type'].choices = self.get_body_type_choices(filters)
-        except Exception:
-            self.fields['body_type'].choices = [('', '-- All Body Types --')] + list(Car.BODY_TYPE_CHOICES)
-        
-        try:
-            self.fields['doors'].choices = self.get_doors_choices(filters)
-        except Exception:
-            self.fields['doors'].choices = [('', '-- All Doors --')] + list(Car.DOORS_CHOICES)
-        
-        try:
-            self.fields['seats'].choices = self.get_seats_choices(filters)
-        except Exception:
-            self.fields['seats'].choices = [('', '-- All Seats --')] + [
-                ('2', '2 Seats'),
-                ('4', '4 Seats'),
-                ('5', '5 Seats'),
-                ('7', '7 Seats'),
-                ('8', '8+ Seats'),
-            ]
-        
-        try:
-            self.fields['exterior_color'].choices = self.get_exterior_color_choices(filters)
-        except Exception:
-            pass  # Method handles its own fallback
-        
-        try:
-            self.fields['interior_color'].choices = self.get_interior_color_choices(filters)
-        except Exception:
-            pass  # Method handles its own fallback
-        
-        try:
-            self.fields['seat_material'].choices = self.get_seat_material_choices(filters)
-        except Exception:
-            pass  # Method handles its own fallback
-        
-        try:
-            self.fields['interior_trim'].choices = self.get_interior_trim_choices(filters)
-        except Exception:
-            pass  # Method handles its own fallback
-        
-        try:
-            self.fields['number_of_keys'].choices = self.get_number_of_keys_choices(filters)
-        except Exception:
-            pass  # Method handles its own fallback
-        
-        try:
-            self.fields['previous_owners'].choices = self.get_previous_owners_choices(filters)
-        except Exception:
-            pass  # Method handles its own fallback
-        
-        try:
-            self.fields['fuel_economy_source'].choices = self.get_fuel_economy_source_choices(filters)
-        except Exception:
-            pass  # Method handles its own fallback
-        
-        try:
-            self.fields['fuel_economy_combined'].choices = self.get_fuel_economy_combined_choices(filters)
-        except Exception:
-            pass  # Method handles its own fallback
-        
-        try:
-            self.fields['value_source'].choices = self.get_value_source_choices(filters)
-        except Exception:
-            pass  # Method handles its own fallback
-        
-        # Initialize range filter choices
-        try:
-            self.fields['price_range'].choices = self.get_price_range_choices(filters)
-        except Exception:
-            self.fields['price_range'].choices = [('', 'Any')]
-        
-        try:
-            self.fields['mileage_range'].choices = self.get_mileage_range_choices(filters)
-        except Exception:
-            self.fields['mileage_range'].choices = [('', 'Any')]
-        
-        try:
-            self.fields['year_range'].choices = self.get_year_range_choices(filters)
-        except Exception:
-            self.fields['year_range'].choices = [('', 'Any')]
+        self.fields['model'].choices = self.get_model_choices(selected_make)
+        self.fields['variant'].choices = self.get_variant_choices(selected_make, selected_model)
  
     current_year = timezone.now().year
  
@@ -4225,6 +3832,32 @@ class CarSearchForm(forms.Form):
  
     PRICE_CHOICES = [
         ('', '--- Price from ---'),
+        ('100000', '100,000'),
+        ('150000', '150,000'),
+        ('200000', '200,000'),
+        ('250000', '250,000'),
+        ('300000', '300,000'),
+        ('350000', '350,000'),
+        ('400000', '400,000'),
+        ('450000', '450,000'),
+        ('500000', '500,000'),
+        ('550000', '550,000'),
+        ('600000', '600,000'),
+        ('650000', '650,000'),
+        ('700000', '700,000'),
+        ('750000', '750,000'),
+        ('800000', '800,000'),
+        ('850000', '850,000'),
+        ('900000', '900,000'),
+        ('950000', '950,000'),
+        ('1000000', '1,000,000'),
+        ('1500000', '1,500,000'),
+        ('2000000', '2,000,000'),
+        ('2500000', '2,500,000'),
+        ('3000000', '3,000,000'),
+        ('3500000', '3,500,000'),
+        ('4000000', '4,000,000'),
+        ('4500000', '4,500,000'),
         ('5000000', '5,000,000'),
         ('5500000', '5,500,000'),
         ('6000000', '6,000,000'),
@@ -4252,6 +3885,31 @@ class CarSearchForm(forms.Form):
  
     PRICE_TO_CHOICES = [
         ('', '--- Price to ---'),
+        ('150000', '150,000'),
+        ('200000', '200,000'),
+        ('250000', '250,000'),
+        ('300000', '300,000'),
+        ('350000', '350,000'),
+        ('400000', '400,000'),
+        ('450000', '450,000'),
+        ('500000', '500,000'),
+        ('550000', '550,000'),
+        ('600000', '600,000'),
+        ('650000', '650,000'),
+        ('700000', '700,000'),
+        ('750000', '750,000'),
+        ('800000', '800,000'),
+        ('850000', '850,000'),
+        ('900000', '900,000'),
+        ('950000', '950,000'),
+        ('1000000', '1,000,000'),
+        ('1500000', '1,500,000'),
+        ('2000000', '2,000,000'),
+        ('2500000', '2,500,000'),
+        ('3000000', '3,000,000'),
+        ('3500000', '3,500,000'),
+        ('4000000', '4,000,000'),
+        ('4500000', '4,500,000'),
         ('5000000', '5,000,000'),
         ('5500000', '5,500,000'),
         ('6000000', '6,000,000'),
@@ -4377,81 +4035,21 @@ class CarSearchForm(forms.Form):
         'class': 'form-control',
     }))
  
-    @staticmethod
-    def get_fuel_type_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_fuel_type = {k: v for k, v in filters.items() if k != 'fuel_type'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_fuel_type)
-            
-            fuel_type_counts = {}
-            for fuel_type, label in Car.FUEL_CHOICES:
-                count = queryset.filter(fuel_type=fuel_type).count()
-                if count > 0:
-                    fuel_type_counts[fuel_type] = (label, count)
-            
-            choices = [(fuel_type, label) for fuel_type, (label, count) in fuel_type_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', '-- All Fuel Types --')] + list(Car.FUEL_CHOICES)
-
-    @staticmethod
-    def get_transmission_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_transmission = {k: v for k, v in filters.items() if k != 'transmission'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_transmission)
-            
-            transmission_counts = {}
-            for transmission, label in Car.TRANSMISSION_CHOICES:
-                count = queryset.filter(transmission=transmission).count()
-                if count > 0:
-                    transmission_counts[transmission] = (label, count)
-            
-            choices = [(transmission, label) for transmission, (label, count) in transmission_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', '-- All Transmissions --')] + list(Car.TRANSMISSION_CHOICES)
-
-    @staticmethod
-    def get_condition_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_condition = {k: v for k, v in filters.items() if k != 'condition'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_condition)
-            
-            condition_counts = {}
-            for condition, label in Car.CONDITION_CHOICES:
-                count = queryset.filter(condition=condition).count()
-                if count > 0:
-                    condition_counts[condition] = (label, count)
-            
-            choices = [(condition, label) for condition, (label, count) in condition_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', '-- All Conditions --')] + list(Car.CONDITION_CHOICES)
-
     fuel_type = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Fuel Types --')] + list(Car.FUEL_CHOICES),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
  
     transmission = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Transmissions --')] + list(Car.TRANSMISSION_CHOICES),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
  
     condition = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Conditions --')] + list(Car.CONDITION_CHOICES),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
  
@@ -4469,729 +4067,35 @@ class CarSearchForm(forms.Form):
  
     doors = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Doors --')] + list(Car.DOORS_CHOICES),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
  
-    @staticmethod
-    def get_body_type_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_body_type = {k: v for k, v in filters.items() if k != 'body_type'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_body_type)
-            
-            body_type_counts = {}
-            for body_type, label in Car.BODY_TYPE_CHOICES:
-                count = queryset.filter(body_type=body_type).count()
-                if count > 0:
-                    body_type_counts[body_type] = (label, count)
-            
-            choices = [(body_type, label) for body_type, (label, count) in body_type_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', '-- All Body Types --')] + list(Car.BODY_TYPE_CHOICES)
-
-    @staticmethod
-    def get_doors_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_doors = {k: v for k, v in filters.items() if k != 'doors'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_doors)
-            
-            doors_counts = {}
-            for doors, label in Car.DOORS_CHOICES:
-                count = queryset.filter(doors=doors).count()
-                if count > 0:
-                    doors_counts[doors] = (label, count)
-            
-            choices = [(doors, label) for doors, (label, count) in doors_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', '-- All Doors --')] + list(Car.DOORS_CHOICES)
-
-    @staticmethod
-    def get_seats_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_seats = {k: v for k, v in filters.items() if k != 'seats'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_seats)
-            
-            seats_choices = [
-                ('2', '2 Seats'),
-                ('4', '4 Seats'),
-                ('5', '5 Seats'),
-                ('7', '7 Seats'),
-                ('8', '8+ Seats'),
-            ]
-            seats_counts = {}
-            for seats, label in seats_choices:
-                count = queryset.filter(seats=int(seats)).count()
-                if count > 0:
-                    seats_counts[seats] = (label, count)
-            
-            choices = [(seats, label) for seats, (label, count) in seats_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', '-- All Seats --')] + [
-                ('2', '2 Seats'),
-                ('4', '4 Seats'),
-                ('5', '5 Seats'),
-                ('7', '7 Seats'),
-                ('8', '8+ Seats'),
-            ]
-
-    @staticmethod
-    def get_exterior_color_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_exterior_color = {k: v for k, v in filters.items() if k != 'exterior_color'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_exterior_color)
-            
-            exterior_color_counts = {}
-            # Get the EXTERIOR_COLOR_CHOICES from the class
-            EXTERIOR_COLOR_CHOICES = sorted([
-                ('Arctic White', 'Arctic White'),
-                ('Black', 'Black'),
-                ('Blue', 'Blue'),
-                ('Bright Red', 'Bright Red'),
-                ('Bronze', 'Bronze'),
-                ('Brown', 'Brown'),
-                ('Burgundy', 'Burgundy'),
-                ('Candy Red', 'Candy Red'),
-                ('Champagne Gold', 'Champagne Gold'),
-                ('Charcoal Grey', 'Charcoal Grey'),
-                ('Cherry Red', 'Cherry Red'),
-                ('Chocolate Brown', 'Chocolate Brown'),
-                ('Copper', 'Copper'),
-                ('Copper Orange', 'Copper Orange'),
-                ('Cream', 'Cream'),
-                ('Dark Brown', 'Dark Brown'),
-                ('Dark Grey', 'Dark Grey'),
-                ('Electric Blue', 'Electric Blue'),
-                ('Emerald Green', 'Emerald Green'),
-                ('Forest Green', 'Forest Green'),
-                ('Gold', 'Gold'),
-                ('Grey', 'Grey'),
-                ('Gunmetal Grey', 'Gunmetal Grey'),
-                ('Ivory', 'Ivory'),
-                ('Jet Black', 'Jet Black'),
-                ('Light Blue', 'Light Blue'),
-                ('Light Grey', 'Light Grey'),
-                ('Lime Green', 'Lime Green'),
-                ('Matte Black', 'Matte Black'),
-                ('Matte Blue', 'Matte Blue'),
-                ('Matte Green', 'Matte Green'),
-                ('Matte Grey', 'Matte Grey'),
-                ('Matte Silver', 'Matte Silver'),
-                ('Metallic Silver', 'Metallic Silver'),
-                ('Midnight Blue', 'Midnight Blue'),
-                ('Mocha', 'Mocha'),
-                ('Multi-Color', 'Multi-Color'),
-                ('Mustard Yellow', 'Mustard Yellow'),
-                ('Nardo Grey', 'Nardo Grey'),
-                ('Navy Blue', 'Navy Blue'),
-                ('Olive Green', 'Olive Green'),
-                ('Orange', 'Orange'),
-                ('Other', 'Other'),
-                ('Pearl White', 'Pearl White'),
-                ('Pink', 'Pink'),
-                ('Purple', 'Purple'),
-                ('Red', 'Red'),
-                ('Royal Blue', 'Royal Blue'),
-                ('Ruby Red', 'Ruby Red'),
-                ('Slate Grey', 'Slate Grey'),
-                ('Sky Blue', 'Sky Blue'),
-                ('Steel Blue', 'Steel Blue'),
-                ('Sunflower Yellow', 'Sunflower Yellow'),
-                ('Teal', 'Teal'),
-                ('Titanium Silver', 'Titanium Silver'),
-                ('Turquoise', 'Turquoise'),
-                ('Two-Tone', 'Two-Tone'),
-                ('Violet', 'Violet'),
-                ('White', 'White'),
-                ('Wine Red', 'Wine Red'),
-                ('Yellow', 'Yellow'),
-            ])
-            EXTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in EXTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            
-            for color in EXTERIOR_COLOR_CHOICES:
-                count = queryset.filter(exterior_color=color[0]).count()
-                if count > 0:
-                    exterior_color_counts[color[0]] = (color[1], count)
-            
-            choices = [(color, f"{label} ({count})") for color, (label, count) in exterior_color_counts.items()]
-            return [('', '-- All Exterior Colors --')] + choices
-        except Exception:
-            EXTERIOR_COLOR_CHOICES = sorted([
-                ('Arctic White', 'Arctic White'),
-                ('Black', 'Black'),
-                ('Blue', 'Blue'),
-                ('Bright Red', 'Bright Red'),
-                ('Bronze', 'Bronze'),
-                ('Brown', 'Brown'),
-                ('Burgundy', 'Burgundy'),
-                ('Candy Red', 'Candy Red'),
-                ('Champagne Gold', 'Champagne Gold'),
-                ('Charcoal Grey', 'Charcoal Grey'),
-                ('Cherry Red', 'Cherry Red'),
-                ('Chocolate Brown', 'Chocolate Brown'),
-                ('Copper', 'Copper'),
-                ('Copper Orange', 'Copper Orange'),
-                ('Cream', 'Cream'),
-                ('Dark Brown', 'Dark Brown'),
-                ('Dark Grey', 'Dark Grey'),
-                ('Electric Blue', 'Electric Blue'),
-                ('Emerald Green', 'Emerald Green'),
-                ('Forest Green', 'Forest Green'),
-                ('Gold', 'Gold'),
-                ('Grey', 'Grey'),
-                ('Gunmetal Grey', 'Gunmetal Grey'),
-                ('Ivory', 'Ivory'),
-                ('Jet Black', 'Jet Black'),
-                ('Light Blue', 'Light Blue'),
-                ('Light Grey', 'Light Grey'),
-                ('Lime Green', 'Lime Green'),
-                ('Matte Black', 'Matte Black'),
-                ('Matte Blue', 'Matte Blue'),
-                ('Matte Green', 'Matte Green'),
-                ('Matte Grey', 'Matte Grey'),
-                ('Matte Silver', 'Matte Silver'),
-                ('Metallic Silver', 'Metallic Silver'),
-                ('Midnight Blue', 'Midnight Blue'),
-                ('Mocha', 'Mocha'),
-                ('Multi-Color', 'Multi-Color'),
-                ('Mustard Yellow', 'Mustard Yellow'),
-                ('Nardo Grey', 'Nardo Grey'),
-                ('Navy Blue', 'Navy Blue'),
-                ('Olive Green', 'Olive Green'),
-                ('Orange', 'Orange'),
-                ('Other', 'Other'),
-                ('Pearl White', 'Pearl White'),
-                ('Pink', 'Pink'),
-                ('Purple', 'Purple'),
-                ('Red', 'Red'),
-                ('Royal Blue', 'Royal Blue'),
-                ('Ruby Red', 'Ruby Red'),
-                ('Slate Grey', 'Slate Grey'),
-                ('Sky Blue', 'Sky Blue'),
-                ('Steel Blue', 'Steel Blue'),
-                ('Sunflower Yellow', 'Sunflower Yellow'),
-                ('Teal', 'Teal'),
-                ('Titanium Silver', 'Titanium Silver'),
-                ('Turquoise', 'Turquoise'),
-                ('Two-Tone', 'Two-Tone'),
-                ('Violet', 'Violet'),
-                ('White', 'White'),
-                ('Wine Red', 'Wine Red'),
-                ('Yellow', 'Yellow'),
-            ])
-            EXTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in EXTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            return [('', 'Any')] + EXTERIOR_COLOR_CHOICES
-
-    @staticmethod
-    def get_interior_color_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_interior_color = {k: v for k, v in filters.items() if k != 'interior_color'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_interior_color)
-            
-            interior_color_counts = {}
-            INTERIOR_COLOR_CHOICES = sorted([
-                ('Anthracite', 'Anthracite'),
-                ('Beige', 'Beige'),
-                ('Black', 'Black'),
-                ('Black / Beige', 'Black / Beige'),
-                ('Black / Blue', 'Black / Blue'),
-                ('Black / Brown', 'Black / Brown'),
-                ('Black / Grey', 'Black / Grey'),
-                ('Black / Red', 'Black / Red'),
-                ('Black / White', 'Black / White'),
-                ('Blue', 'Blue'),
-                ('Brown', 'Brown'),
-                ('Brown / Beige', 'Brown / Beige'),
-                ('Burgundy', 'Burgundy'),
-                ('Camel', 'Camel'),
-                ('Charcoal', 'Charcoal'),
-                ('Chocolate Brown', 'Chocolate Brown'),
-                ('Cream', 'Cream'),
-                ('Dark Brown', 'Dark Brown'),
-                ('Dark Grey', 'Dark Grey'),
-                ('Espresso Brown', 'Espresso Brown'),
-                ('Green', 'Green'),
-                ('Grey', 'Grey'),
-                ('Ivory', 'Ivory'),
-                ('Jet Black', 'Jet Black'),
-                ('Light Grey', 'Light Grey'),
-                ('Mocha', 'Mocha'),
-                ('Navy Blue', 'Navy Blue'),
-                ('Orange', 'Orange'),
-                ('Other', 'Other'),
-                ('Oyster', 'Oyster'),
-                ('Red', 'Red'),
-                ('Red / Black', 'Red / Black'),
-                ('Saddle Tan', 'Saddle Tan'),
-                ('Sand Beige', 'Sand Beige'),
-                ('Tan', 'Tan'),
-                ('Tan / Black', 'Tan / Black'),
-                ('Taupe', 'Taupe'),
-                ('White', 'White'),
-                ('White / Black', 'White / Black'),
-            ])
-            INTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            
-            for color in INTERIOR_COLOR_CHOICES:
-                count = queryset.filter(interior_color=color[0]).count()
-                if count > 0:
-                    interior_color_counts[color[0]] = (color[1], count)
-            
-            choices = [(color, label) for color, (label, count) in interior_color_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            INTERIOR_COLOR_CHOICES = sorted([
-                ('Anthracite', 'Anthracite'),
-                ('Beige', 'Beige'),
-                ('Black', 'Black'),
-                ('Black / Beige', 'Black / Beige'),
-                ('Black / Blue', 'Black / Blue'),
-                ('Black / Brown', 'Black / Brown'),
-                ('Black / Grey', 'Black / Grey'),
-                ('Black / Red', 'Black / Red'),
-                ('Black / White', 'Black / White'),
-                ('Blue', 'Blue'),
-                ('Brown', 'Brown'),
-                ('Brown / Beige', 'Brown / Beige'),
-                ('Burgundy', 'Burgundy'),
-                ('Camel', 'Camel'),
-                ('Charcoal', 'Charcoal'),
-                ('Chocolate Brown', 'Chocolate Brown'),
-                ('Cream', 'Cream'),
-                ('Dark Brown', 'Dark Brown'),
-                ('Dark Grey', 'Dark Grey'),
-                ('Espresso Brown', 'Espresso Brown'),
-                ('Green', 'Green'),
-                ('Grey', 'Grey'),
-                ('Ivory', 'Ivory'),
-                ('Jet Black', 'Jet Black'),
-                ('Light Grey', 'Light Grey'),
-                ('Mocha', 'Mocha'),
-                ('Navy Blue', 'Navy Blue'),
-                ('Orange', 'Orange'),
-                ('Other', 'Other'),
-                ('Oyster', 'Oyster'),
-                ('Red', 'Red'),
-                ('Red / Black', 'Red / Black'),
-                ('Saddle Tan', 'Saddle Tan'),
-                ('Sand Beige', 'Sand Beige'),
-                ('Tan', 'Tan'),
-                ('Tan / Black', 'Tan / Black'),
-                ('Taupe', 'Taupe'),
-                ('White', 'White'),
-                ('White / Black', 'White / Black'),
-            ])
-            INTERIOR_COLOR_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_COLOR_CHOICES if choice[0] != 'Other']
-            return [('', 'Any')] + INTERIOR_COLOR_CHOICES
-
-    @staticmethod
-    def get_seat_material_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_seat_material = {k: v for k, v in filters.items() if k != 'seat_material'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_seat_material)
-            
-            seat_material_counts = {}
-            SEAT_MATERIAL_CHOICES = sorted([
-                ('Alcantara', 'Alcantara'),
-                ('Cloth', 'Cloth'),
-                ('Fabric', 'Fabric'),
-                ('Leather', 'Leather'),
-                ('Leatherette', 'Leatherette'),
-                ('Mixed Leather / Alcantara', 'Mixed Leather / Alcantara'),
-                ('Mixed Leather / Cloth', 'Mixed Leather / Cloth'),
-                ('Nappa Leather', 'Nappa Leather'),
-                ('Other', 'Other'),
-                ('Premium Leather', 'Premium Leather'),
-                ('Suede', 'Suede'),
-                ('Synthetic Leather', 'Synthetic Leather'),
-                ('Velour', 'Velour'),
-                ('Vinyl', 'Vinyl'),
-            ])
-            SEAT_MATERIAL_CHOICES = [('Other', 'Other')] + [choice for choice in SEAT_MATERIAL_CHOICES if choice[0] != 'Other']
-            
-            for material in SEAT_MATERIAL_CHOICES:
-                count = queryset.filter(seat_material=material[0]).count()
-                if count > 0:
-                    seat_material_counts[material[0]] = (material[1], count)
-            
-            choices = [(material, label) for material, (label, count) in seat_material_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            SEAT_MATERIAL_CHOICES = sorted([
-                ('Alcantara', 'Alcantara'),
-                ('Cloth', 'Cloth'),
-                ('Fabric', 'Fabric'),
-                ('Leather', 'Leather'),
-                ('Leatherette', 'Leatherette'),
-                ('Mixed Leather / Alcantara', 'Mixed Leather / Alcantara'),
-                ('Mixed Leather / Cloth', 'Mixed Leather / Cloth'),
-                ('Nappa Leather', 'Nappa Leather'),
-                ('Other', 'Other'),
-                ('Premium Leather', 'Premium Leather'),
-                ('Suede', 'Suede'),
-                ('Synthetic Leather', 'Synthetic Leather'),
-                ('Velour', 'Velour'),
-                ('Vinyl', 'Vinyl'),
-            ])
-            SEAT_MATERIAL_CHOICES = [('Other', 'Other')] + [choice for choice in SEAT_MATERIAL_CHOICES if choice[0] != 'Other']
-            return [('', 'Any')] + SEAT_MATERIAL_CHOICES
-
-    @staticmethod
-    def get_interior_trim_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_interior_trim = {k: v for k, v in filters.items() if k != 'interior_trim'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_interior_trim)
-            
-            interior_trim_counts = {}
-            INTERIOR_TRIM_CHOICES = sorted([
-                ('Aluminum', 'Aluminum'),
-                ('Brushed Aluminum', 'Brushed Aluminum'),
-                ('Carbon Fiber', 'Carbon Fiber'),
-                ('Carbon Fiber Look', 'Carbon Fiber Look'),
-                ('Chrome', 'Chrome'),
-                ('Gloss Wood', 'Gloss Wood'),
-                ('Leather Wrapped', 'Leather Wrapped'),
-                ('Matte Wood', 'Matte Wood'),
-                ('Mixed Materials', 'Mixed Materials'),
-                ('Open-Pore Wood', 'Open-Pore Wood'),
-                ('Other', 'Other'),
-                ('Piano Black', 'Piano Black'),
-                ('Satin Chrome', 'Satin Chrome'),
-                ('Wood Trim', 'Wood Trim'),
-            ])
-            INTERIOR_TRIM_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_TRIM_CHOICES if choice[0] != 'Other']
-            
-            for trim in INTERIOR_TRIM_CHOICES:
-                count = queryset.filter(interior_trim=trim[0]).count()
-                if count > 0:
-                    interior_trim_counts[trim[0]] = (trim[1], count)
-            
-            choices = [(trim, label) for trim, (label, count) in interior_trim_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            INTERIOR_TRIM_CHOICES = sorted([
-                ('Aluminum', 'Aluminum'),
-                ('Brushed Aluminum', 'Brushed Aluminum'),
-                ('Carbon Fiber', 'Carbon Fiber'),
-                ('Carbon Fiber Look', 'Carbon Fiber Look'),
-                ('Chrome', 'Chrome'),
-                ('Gloss Wood', 'Gloss Wood'),
-                ('Leather Wrapped', 'Leather Wrapped'),
-                ('Matte Wood', 'Matte Wood'),
-                ('Mixed Materials', 'Mixed Materials'),
-                ('Open-Pore Wood', 'Open-Pore Wood'),
-                ('Other', 'Other'),
-                ('Piano Black', 'Piano Black'),
-                ('Satin Chrome', 'Satin Chrome'),
-                ('Wood Trim', 'Wood Trim'),
-            ])
-            INTERIOR_TRIM_CHOICES = [('Other', 'Other')] + [choice for choice in INTERIOR_TRIM_CHOICES if choice[0] != 'Other']
-            return [('', 'Any')] + INTERIOR_TRIM_CHOICES
-
-    @staticmethod
-    def get_number_of_keys_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_number_of_keys = {k: v for k, v in filters.items() if k != 'number_of_keys'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_number_of_keys)
-            
-            keys_choices = [
-                ('1', '1 Key'),
-                ('2', '2 Keys'),
-                ('3', '3 Keys'),
-                ('4', '4+ Keys'),
-            ]
-            keys_counts = {}
-            for keys, label in keys_choices:
-                count = queryset.filter(number_of_keys=int(keys)).count()
-                if count > 0:
-                    keys_counts[keys] = (label, count)
-            
-            choices = [(keys, label) for keys, (label, count) in keys_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', 'Any')] + [
-                ('1', '1 Key'),
-                ('2', '2 Keys'),
-                ('3', '3 Keys'),
-                ('4', '4+ Keys'),
-            ]
-
-    @staticmethod
-    def get_previous_owners_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_previous_owners = {k: v for k, v in filters.items() if k != 'previous_owners'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_previous_owners)
-            
-            owners_counts = {}
-            for owners, label in Car.OWNERS_CHOICES:
-                count = queryset.filter(previous_owners=owners).count()
-                if count > 0:
-                    owners_counts[owners] = (label, count)
-            
-            choices = [(owners, label) for owners, (label, count) in owners_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', 'Any')] + list(Car.OWNERS_CHOICES)
-
-    @staticmethod
-    def get_fuel_economy_source_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_fuel_economy_source = {k: v for k, v in filters.items() if k != 'fuel_economy_source'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_fuel_economy_source)
-            
-            fuel_economy_source_counts = {}
-            for source, label in Car.FUEL_ECONOMY_SOURCE_CHOICES:
-                count = queryset.filter(fuel_economy_source=source).count()
-                if count > 0:
-                    fuel_economy_source_counts[source] = (label, count)
-            
-            choices = [(source, label) for source, (label, count) in fuel_economy_source_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', 'Any')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES)
-
-    @staticmethod
-    def get_fuel_economy_combined_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_fuel_economy_combined = {k: v for k, v in filters.items() if k != 'fuel_economy_combined'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_fuel_economy_combined)
-            
-            fuel_economy_counts = {}
-            for economy, label in Car.FUEL_ECONOMY_CHOICES:
-                if economy:  # Skip empty value
-                    count = queryset.filter(fuel_economy_combined=economy).count()
-                    if count > 0:
-                        fuel_economy_counts[economy] = (label, count)
-            
-            choices = [(economy, label) for economy, (label, count) in fuel_economy_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', 'Any')] + list(Car.FUEL_ECONOMY_CHOICES)
-
-    @staticmethod
-    def get_value_source_choices(filters=None):
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_value_source = {k: v for k, v in filters.items() if k != 'value_source'}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_value_source)
-            
-            value_source_counts = {}
-            for source, label in Car.VALUE_SOURCE_CHOICES:
-                count = queryset.filter(value_source=source).count()
-                if count > 0:
-                    value_source_counts[source] = (label, count)
-            
-            choices = [(source, label) for source, (label, count) in value_source_counts.items()]
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', 'Any')] + list(Car.VALUE_SOURCE_CHOICES)
-
-    @staticmethod
-    def get_price_range_choices(filters=None):
-        """Generate price range choices with counts like AutoTrader"""
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_price = {k: v for k, v in filters.items() if k not in ['price_from', 'price_to']}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_price)
-            
-            # Define price ranges (in KES)
-            price_ranges = [
-                (5000000, 7500000),
-                (7500000, 10000000),
-                (10000000, 15000000),
-                (15000000, 20000000),
-                (20000000, 30000000),
-                (30000000, 40000000),
-                (40000000, 50000000),
-                (50000000, 65000000),
-            ]
-            
-            range_counts = {}
-            for price_min, price_max in price_ranges:
-                count = queryset.filter(price__gte=price_min, price__lt=price_max).count()
-                if count > 0:
-                    label = f"{price_min:,} - {price_max:,}"
-                    range_counts[(price_min, price_max)] = (label, count)
-            
-            # Add cars above 65M
-            count_above = queryset.filter(price__gte=65000000).count()
-            if count_above > 0:
-                range_counts[(65000000, None)] = ("65,000,000+", count_above)
-            
-            choices = []
-            for (price_min, price_max), (label, count) in sorted(range_counts.items()):
-                choices.append((f"{price_min}-{price_max if price_max else ''}", label))
-            
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', 'Any')]
-
-    @staticmethod
-    def get_mileage_range_choices(filters=None):
-        """Generate mileage range choices with counts like AutoTrader"""
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_mileage = {k: v for k, v in filters.items() if k not in ['mileage_from', 'mileage_to']}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_mileage)
-            
-            # Define mileage ranges (in km)
-            mileage_ranges = [
-                (0, 20000),
-                (20000, 50000),
-                (50000, 80000),
-                (80000, 100000),
-                (100000, 150000),
-                (150000, 200000),
-                (200000, 300000),
-            ]
-            
-            range_counts = {}
-            for mileage_min, mileage_max in mileage_ranges:
-                count = queryset.filter(mileage__gte=mileage_min, mileage__lt=mileage_max).count()
-                if count > 0:
-                    label = f"{mileage_min:,} - {mileage_max:,} km"
-                    range_counts[(mileage_min, mileage_max)] = (label, count)
-            
-            # Add cars above 300k km
-            count_above = queryset.filter(mileage__gte=300000).count()
-            if count_above > 0:
-                range_counts[(300000, None)] = ("300,000+ km", count_above)
-            
-            choices = []
-            for (mileage_min, mileage_max), (label, count) in sorted(range_counts.items()):
-                choices.append((f"{mileage_min}-{mileage_max if mileage_max else ''}", label))
-            
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', 'Any')]
-
-    @staticmethod
-    def get_year_range_choices(filters=None):
-        """Generate year range choices with counts like AutoTrader"""
-        try:
-            from .models import Car
-            queryset = Car.objects.filter(is_approved=True, is_sold=False)
-            if filters:
-                filters_without_year = {k: v for k, v in filters.items() if k not in ['year_from', 'year_to']}
-                queryset = CarSearchForm._apply_filters_to_queryset(queryset, filters_without_year)
-            
-            current_year = timezone.now().year
-            
-            # Define year ranges
-            year_ranges = [
-                (current_year, current_year),
-                (current_year - 1, current_year - 1),
-                (current_year - 2, current_year - 2),
-                (current_year - 3, current_year - 3),
-                (current_year - 4, current_year - 5),
-                (current_year - 6, current_year - 8),
-                (current_year - 9, current_year - 12),
-                (current_year - 13, current_year - 20),
-            ]
-            
-            range_counts = {}
-            for year_min, year_max in year_ranges:
-                if year_min == year_max:
-                    count = queryset.filter(year=year_min).count()
-                    if count > 0:
-                        label = f"{year_min}"
-                        range_counts[(year_min, year_max)] = (label, count)
-                else:
-                    count = queryset.filter(year__gte=year_min, year__lte=year_max).count()
-                    if count > 0:
-                        label = f"{year_min} - {year_max}"
-                        range_counts[(year_min, year_max)] = (label, count)
-            
-            # Add cars older than 20 years
-            count_older = queryset.filter(year__lt=current_year - 20).count()
-            if count_older > 0:
-                range_counts[(0, current_year - 21)] = (f"Older than {current_year - 20}", count_older)
-            
-            choices = []
-            for (year_min, year_max), (label, count) in sorted(range_counts.items(), key=lambda x: -x[0][0]):
-                choices.append((f"{year_min}-{year_max}", label))
-            
-            return [('', 'Any')] + choices
-        except Exception:
-            return [('', 'Any')]
-
     body_type = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Body Types --')] + list(Car.BODY_TYPE_CHOICES),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
  
     previous_owners = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Owners --')] + list(Car.OWNERS_CHOICES),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
  
     seats = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[
+            ('', '-- All Seats --'),
+            ('2', '2 Seats'),
+            ('4', '4 Seats'),
+            ('5', '5 Seats'),
+            ('7', '7 Seats'),
+            ('8', '8+ Seats'),
+        ],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-
-    price_range = forms.ChoiceField(
-        required=False,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-
-    mileage_range = forms.ChoiceField(
-        required=False,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-
-    year_range = forms.ChoiceField(
-        required=False,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-
+ 
     EXTERIOR_COLOR_CHOICES = sorted([
         ('Arctic White', 'Arctic White'),
         ('Black', 'Black'),
@@ -5259,7 +4163,7 @@ class CarSearchForm(forms.Form):
 
     exterior_color = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Exterior Colors --')] + EXTERIOR_COLOR_CHOICES,
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     
@@ -5308,7 +4212,7 @@ class CarSearchForm(forms.Form):
 
     interior_color = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Interior Colors --')] + INTERIOR_COLOR_CHOICES,
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     
@@ -5332,7 +4236,7 @@ class CarSearchForm(forms.Form):
 
     seat_material = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Seat Materials --')] + SEAT_MATERIAL_CHOICES,
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     
@@ -5356,43 +4260,39 @@ class CarSearchForm(forms.Form):
 
     interior_trim = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Interior Trims --')] + INTERIOR_TRIM_CHOICES,
         widget=forms.Select(attrs={'class': 'form-select'})
     )
+ 
+    color = forms.CharField(required=False, widget=forms.TextInput(attrs={
+        'class': 'form-control',
+        'placeholder': 'Color (e.g., Red, Black, White)'
+    }))
+ 
+    features = forms.CharField(required=False, widget=forms.TextInput(attrs={
+        'class': 'form-control',
+        'placeholder': 'Features (e.g., ABS, AC, Power Steering)'
+    }))
+
+    NUMBER_OF_KEYS_CHOICES = [
+        ('', '-- All Keys --'),
+        ('1', '1 Key'),
+        ('2', '2 Keys'),
+        ('3', '3 Keys'),
+        ('4', '4+ Keys'),
+    ]
 
     number_of_keys = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=NUMBER_OF_KEYS_CHOICES,
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
     fuel_economy_source = forms.ChoiceField(
         required=False,
-        choices=[],
+        choices=[('', '-- All Fuel Economy Sources --')] + list(Car.FUEL_ECONOMY_SOURCE_CHOICES),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-
-    fuel_economy_combined = forms.ChoiceField(
-        required=False,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-
-    value_source = forms.ChoiceField(
-        required=False,
-        choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
-
-    color = forms.CharField(required=False, widget=forms.TextInput(attrs={
-        'class': 'form-control',
-        'placeholder': 'Color (e.g., Red, Black, White)'
-    }))
-
-    features = forms.CharField(required=False, widget=forms.TextInput(attrs={
-        'class': 'form-control',
-        'placeholder': 'Features (e.g., ABS, AC, Power Steering)'
-    }))
 
     FUEL_ECONOMY_FROM_CHOICES = [('', '--- Fuel Economy from ---')] + [
         (value, label) for value, label in Car.FUEL_ECONOMY_CHOICES if value

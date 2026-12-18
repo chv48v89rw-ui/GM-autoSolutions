@@ -1,7 +1,12 @@
 from django.urls import path
-from . import views
+from . import owner, views
 
 urlpatterns = [
+    # Site owner (superuser only; intentionally not linked anywhere on the site)
+    path('owner/', owner.owner_dashboard, name='owner_dashboard'),
+    path('owner/login/', owner.owner_login, name='owner_login'),
+    path('owner/logout/', owner.owner_logout, name='owner_logout'),
+
     # Home and general
     path('', views.home, name='home'),
     path('cars/', views.car_list, name='car_list'),
@@ -64,14 +69,14 @@ urlpatterns = [
     path('api/dealerships/', views.get_dealerships_json, name='api_dealerships'),
     
     # Admin
-    path('admin/', views.admin_dashboard, name='admin_dashboard'),
-    path('admin/approve-dealership/<int:dealership_id>/', views.approve_dealership, name='approve_dealership'),
-    path('admin/reject-dealership/<int:dealership_id>/', views.reject_dealership, name='reject_dealership'),
-    path('admin/update-report/<int:report_id>/', views.update_report_status, name='update_report_status'),
-    path('admin/approve-car-review/<int:review_id>/', views.approve_car_review, name='approve_car_review'),
-    path('admin/reject-car-review/<int:review_id>/', views.reject_car_review, name='reject_car_review'),
-    path('admin/approve-dealership-review/<int:review_id>/', views.approve_dealership_review, name='approve_dealership_review'),
-    path('admin/reject-dealership-review/<int:review_id>/', views.reject_dealership_review, name='reject_dealership_review'),
+    path('manage/', views.admin_dashboard, name='admin_dashboard'),
+    path('manage/approve-dealership/<int:dealership_id>/', views.approve_dealership, name='approve_dealership'),
+    path('manage/reject-dealership/<int:dealership_id>/', views.reject_dealership, name='reject_dealership'),
+    path('manage/update-report/<int:report_id>/', views.update_report_status, name='update_report_status'),
+    path('manage/approve-car-review/<int:review_id>/', views.approve_car_review, name='approve_car_review'),
+    path('manage/reject-car-review/<int:review_id>/', views.reject_car_review, name='reject_car_review'),
+    path('manage/approve-dealership-review/<int:review_id>/', views.approve_dealership_review, name='approve_dealership_review'),
+    path('manage/reject-dealership-review/<int:review_id>/', views.reject_dealership_review, name='reject_dealership_review'),
     
     # Feature #5: Advanced Search & Filters
     path('saved-searches/', views.saved_searches, name='saved_searches'),

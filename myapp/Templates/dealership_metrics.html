@@ -1,446 +1,67 @@
 {% extends 'base.html' %}
 {% load humanize %}
-
-{% block title %}More Metrics - GM autoSolutions{% endblock %}
-
-{% block extra_head %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% block title %}Detailed metrics - GM autoSolutions{% endblock %}
+{% block extra_css %}
 <style>
-    .metrics-shell {
-        background: linear-gradient(180deg, #f8fafc 0%, #eef4ff 100%);
-        border-radius: 20px;
-        padding: 20px;
-    }
-    .metric-card {
-        border: 1px solid rgba(13, 110, 253, 0.15);
-        border-radius: 18px;
-        background: white;
-        box-shadow: 0 8px 20px rgba(31, 41, 55, 0.07);
-        padding: 18px;
-        height: 100%;
-    }
-    .metric-card a {
-        text-decoration: none;
-    }
-    .chart-card {
-        background: white;
-        border-radius: 18px;
-        padding: 18px;
-        height: 100%;
-        box-shadow: 0 8px 20px rgba(31, 41, 55, 0.07);
-    }
-    .chart-card canvas {
-        width: 100% !important;
-        max-height: 420px;
-        min-height: 280px;
-    }
-    @media (max-width: 767.98px) {
-        .metrics-shell {
-            padding: 14px;
-        }
-        .chart-card {
-            padding: 12px;
-        }
-        .chart-card canvas {
-            max-height: 320px;
-            min-height: 240px;
-        }
-    }
+    .metrics-panel { background: #fff; border: 1px solid #dfe7e5; border-radius: 12px; padding: 1.25rem; }
+    .metrics-nav a { display: block; padding: .65rem .8rem; border-radius: 6px; }
+    .metrics-nav a[aria-current="page"] { background: #e8f7f3; font-weight: 700; }
 </style>
 {% endblock %}
-
 {% block content %}
-<div class="container py-5">
-    <div class="metrics-shell">
-        <div class="row align-items-center mb-4">
-            <div class="col-lg-8">
-                <h2 class="mb-2"><i class="fas fa-chart-area"></i> More Metrics</h2>
-                <p class="text-muted mb-0">Choose a metric variation to view analytics in a dedicated chart or table view.</p>
-            </div>
-            <div class="col-lg-4 text-lg-end">
-                <a href="{% url 'dealership_analytics' %}" class="btn btn-outline-primary">
-                    <i class="fas fa-arrow-left"></i> Back to Summary
-                </a>
-            </div>
-        </div>
-
-        <div class="row g-3 mb-4">
-            {% for metric in available_metrics %}
-                <div class="col-xl-3 col-md-6">
-                    <div class="metric-card">
-                        <a href="{% url 'dealership_more_metrics_detail' metric.slug %}">
-                            <div class="d-flex align-items-center justify-content-between mb-3">
-                                <div class="kpi-icon"><i class="{{ metric.icon }}"></i></div>
-                                <span class="badge bg-primary-subtle text-primary">{{ metric.kind }}</span>
-                            </div>
-                            <div class="display-6 fw-bold text-dark">{{ metric.title }}</div>
-                            <div class="text-muted">Open this analytics page</div>
-                        </a>
-                    </div>
-                </div>
+<div class="container py-4 py-md-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div><h1 class="h2 mb-1">Detailed metrics</h1><p class="text-muted mb-0">{{ dealership.company_name }}</p></div>
+        <a href="{% url 'dealership_analytics' %}" class="btn btn-outline-primary">Back to analytics</a>
+    </div>
+    <div class="row g-4">
+        <nav class="col-lg-3 metrics-nav" aria-label="Metric categories">
+            {% for slug, title in metric_pages %}
+            <a href="{% url 'dealership_more_metrics_detail' slug %}" {% if metric_type == slug %}aria-current="page"{% endif %}>{{ title }}</a>
             {% endfor %}
-        </div>
-
-        <div class="row g-4 mt-2">
-            {% if metric_type == 'price-vs-year' %}
-                <div class="col-12" id="metric-price-vs-year">
-                    <div class="chart-card">
-                        <h5 class="mb-3"><i class="fas fa-chart-line"></i> Price vs Year</h5>
-                        <canvas id="priceYearMetricChart"></canvas>
-                    </div>
-                </div>
-            {% elif metric_type == 'mileage-vs-year' %}
-                <div class="col-12" id="metric-mileage-vs-year">
-                    <div class="chart-card">
-                        <h5 class="mb-3"><i class="fas fa-chart-line"></i> Mileage vs Year</h5>
-                        <canvas id="mileageYearMetricChart"></canvas>
-                    </div>
-                </div>
-            {% elif metric_type == 'filter-breakdown' %}
-                <div class="col-12" id="metric-filter-breakdown">
-                    <div class="chart-card">
-                        <h5 class="mb-3"><i class="fas fa-chart-bar"></i> Body Type Breakdown</h5>
-                        <canvas id="filterBreakdownMetricChart"></canvas>
-                    </div>
-                </div>
-            {% elif metric_type == 'vehicle-categories' %}
-                <div class="col-12" id="metric-vehicle-categories">
-                    <div class="chart-card">
-                        <h5 class="mb-3"><i class="fas fa-chart-pie"></i> Vehicle Categories</h5>
-                        <canvas id="categoryMetricChart"></canvas>
-                    </div>
-                </div>
-            {% elif metric_type == 'fuel-types' %}
-                <div class="col-12" id="metric-fuel-types">
-                    <div class="chart-card">
-                        <h5 class="mb-3"><i class="fas fa-chart-pie"></i> Fuel Types</h5>
-                        <canvas id="fuelMetricChart"></canvas>
-                    </div>
-                </div>
-            {% elif metric_type == 'most-viewed-vehicles' %}
-                <div class="col-12" id="metric-most-viewed-vehicles">
-                    <div class="chart-card">
-                        <h5 class="mb-3"><i class="fas fa-chart-bar"></i> Most Viewed Vehicles</h5>
-                        <canvas id="topVehicleMetricChart"></canvas>
-                    </div>
-                </div>
-            {% elif metric_type == 'lead-funnel' %}
-                <div class="col-12" id="metric-lead-funnel">
-                    <div class="chart-card">
-                        <h5 class="mb-3"><i class="fas fa-filter"></i> Views → Enquiries → Test Drives → Sales</h5>
-                        <canvas id="leadFunnelChart"></canvas>
-                    </div>
-                </div>
-            {% elif metric_type == 'lead-growth' %}
-                <div class="col-12" id="metric-lead-growth">
-                    <div class="chart-card">
-                        <h5 class="mb-3"><i class="fas fa-chart-area"></i> Lead Growth Over Time</h5>
-                        <canvas id="leadGrowthMetricChart"></canvas>
-                    </div>
-                </div>
-            {% else %}
-                <div class="col-12" id="metric-top-vehicles">
-                    <div class="chart-card">
-                        <h5 class="mb-3"><i class="fas fa-table"></i> Top Performing Vehicles</h5>
-                        <div class="table-responsive">
-                            <table class="table table-sm table-hover mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Vehicle</th>
-                                        <th>Views</th>
-                                        <th>Share</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for item in top_vehicles %}
-                                        <tr>
-                                            <td>{{ item.car.title }}</td>
-                                            <td>{{ item.views|intcomma }}</td>
-                                            <td>{{ item.percentage|floatformat:1 }}%</td>
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
+        </nav>
+        <section class="col-lg-9">
+            <div class="metrics-panel">
+                {% if metric_type == 'overview' %}
+                    <h2 class="h4">Explore your data</h2>
+                    <p>Choose a category to see recorded activity or an inventory breakdown.</p>
+                    <p class="text-muted mb-0">Inventory breakdowns include all current listings, including drafts and vehicles marked sold. Each breakdown shows up to 20 categories.</p>
+                {% elif metric_type == 'traffic' %}
+                    <h2 class="h4">Traffic and enquiries</h2>
+                    <p class="text-muted">Last 30 days; only days with recorded activity are shown. Times use the site's time zone.</p>
+                    <div class="row g-4">
+                        <div class="col-md-6"><h3 class="h6">Vehicle page views</h3>
+                            <table class="table table-sm"><thead><tr><th>Date</th><th>Views</th></tr></thead><tbody>
+                            {% for row in daily_views %}<tr><td>{{ row.day|date:"M j, Y" }}</td><td>{{ row.total|intcomma }}</td></tr>{% empty %}<tr><td colspan="2">No views in this period.</td></tr>{% endfor %}
+                            </tbody></table>
+                        </div>
+                        <div class="col-md-6"><h3 class="h6">Enquiries</h3>
+                            <table class="table table-sm"><thead><tr><th>Date</th><th>Enquiries</th></tr></thead><tbody>
+                            {% for row in daily_enquiries %}<tr><td>{{ row.day|date:"M j, Y" }}</td><td>{{ row.total|intcomma }}</td></tr>{% empty %}<tr><td colspan="2">No enquiries in this period.</td></tr>{% endfor %}
+                            </tbody></table>
                         </div>
                     </div>
-                </div>
-            {% endif %}
-        </div>
+                {% elif metric_type == 'top-vehicles' %}
+                    <h2 class="h4">Most viewed vehicles</h2>
+                    <p class="text-muted">Top 10 current listings by all-time page views, including repeat visits.</p>
+                    <div class="table-responsive"><table class="table"><thead><tr><th>Vehicle</th><th>Views</th></tr></thead><tbody>
+                    {% for car in top_cars %}<tr><td><a href="{% url 'car_detail' car.id %}">{{ car.title }}</a></td><td>{{ car.view_count|intcomma }}</td></tr>{% empty %}<tr><td colspan="2">No vehicle views yet.</td></tr>{% endfor %}
+                    </tbody></table></div>
+                {% else %}
+                    {% if metric_type == 'make-distribution' %}<h2 class="h4">Vehicle makes</h2>{% with rows=make_distribution %}{% include 'includes/analytics_rows.html' %}{% endwith %}
+                    {% elif metric_type == 'fuel-types' %}<h2 class="h4">Fuel types</h2>{% with rows=fuel_distribution %}{% include 'includes/analytics_rows.html' %}{% endwith %}
+                    {% elif metric_type == 'body-types' %}<h2 class="h4">Body types</h2>{% with rows=body_distribution %}{% include 'includes/analytics_rows.html' %}{% endwith %}
+                    {% elif metric_type == 'transmissions' %}<h2 class="h4">Transmissions</h2>{% with rows=transmission_distribution %}{% include 'includes/analytics_rows.html' %}{% endwith %}
+                    {% elif metric_type == 'conditions' %}<h2 class="h4">Vehicle conditions</h2>{% with rows=condition_distribution %}{% include 'includes/analytics_rows.html' %}{% endwith %}
+                    {% elif metric_type == 'lead-sources' %}
+                        <h2 class="h4">Recorded interaction clicks</h2>
+                        <p class="text-muted">These are button clicks, not confirmed enquiries or calls. Tracking is available only on supported links. Older contact clicks may include WhatsApp clicks.</p>
+                        {% with rows=click_rows %}{% include 'includes/analytics_rows.html' %}{% endwith %}
+                    {% endif %}
+                    {% if metric_type != 'lead-sources' %}<p class="small text-muted">Current listings, all statuses; up to 20 categories.</p>{% endif %}
+                {% endif %}
+            </div>
+        </section>
     </div>
 </div>
-
-{{ daily_leads|json_script:"dailyLeadsData" }}
-{{ make_distribution|json_script:"makeDistributionData" }}
-{{ price_year_trend|json_script:"priceYearTrendData" }}
-{{ mileage_year_trend|json_script:"mileageYearTrendData" }}
-{{ category_distribution|json_script:"categoryDistributionData" }}
-{{ fuel_distribution|json_script:"fuelDistributionData" }}
-{{ top_vehicle_views_data|json_script:"topVehicleViewsData" }}
-{{ funnel_stage_counts|json_script:"funnelStageCountsData" }}
-{{ lead_sources|json_script:"leadSourcesData" }}
-{{ body_type_distribution|json_script:"bodyTypeDistributionData" }}
-
-<script>
-    const safeJson = (id) => {
-        const el = document.getElementById(id);
-        if (!el) return [];
-        try {
-            return JSON.parse(el.textContent || '[]');
-        } catch (error) {
-            console.warn(`Unable to parse JSON for ${id}:`, error);
-            return [];
-        }
-    };
-
-    const compactAxis = {
-        ticks: {
-            font: { size: 10 },
-            maxTicksLimit: 5,
-            callback: function(value) {
-                return value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value;
-            }
-        }
-    };
-
-    const priceYearTrendData = safeJson('priceYearTrendData');
-    const priceYearMetricCtx = document.getElementById('priceYearMetricChart');
-    if (priceYearMetricCtx && Array.isArray(priceYearTrendData) && priceYearTrendData.length) {
-        new Chart(priceYearMetricCtx, {
-            type: 'line',
-            data: {
-                labels: priceYearTrendData.map(item => item.label),
-                datasets: [{
-                    label: 'Average Price',
-                    data: priceYearTrendData.map(item => item.value),
-                    borderColor: '#0d6efd',
-                    backgroundColor: 'rgba(13,110,253,0.15)',
-                    tension: 0.35,
-                    fill: true,
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { ticks: { maxTicksLimit: 6, autoSkip: true } },
-                    y: compactAxis
-                }
-            }
-        });
-    }
-
-    const mileageYearTrendData = safeJson('mileageYearTrendData');
-    const mileageYearMetricCtx = document.getElementById('mileageYearMetricChart');
-    if (mileageYearMetricCtx && Array.isArray(mileageYearTrendData) && mileageYearTrendData.length) {
-        new Chart(mileageYearMetricCtx, {
-            type: 'line',
-            data: {
-                labels: mileageYearTrendData.map(item => item.label),
-                datasets: [{
-                    label: 'Average Mileage',
-                    data: mileageYearTrendData.map(item => item.value),
-                    borderColor: '#198754',
-                    backgroundColor: 'rgba(25,135,84,0.15)',
-                    tension: 0.35,
-                    fill: true,
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { ticks: { maxTicksLimit: 6, autoSkip: true } },
-                    y: compactAxis
-                }
-            }
-        });
-    }
-
-    const dailyLeadsData = safeJson('dailyLeadsData');
-    const leadGrowthMetricCtx = document.getElementById('leadGrowthMetricChart');
-    if (leadGrowthMetricCtx && Array.isArray(dailyLeadsData) && dailyLeadsData.length) {
-        new Chart(leadGrowthMetricCtx, {
-            type: 'line',
-            data: {
-                labels: dailyLeadsData.map(item => item.label),
-                datasets: [{
-                    label: 'Lead Growth',
-                    data: dailyLeadsData.map(item => item.value),
-                    borderColor: '#198754',
-                    backgroundColor: 'rgba(25,135,84,0.15)',
-                    tension: 0.35,
-                    fill: true,
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { ticks: { maxTicksLimit: 6, autoSkip: true } },
-                    y: compactAxis
-                }
-            }
-        });
-    }
-
-    const bodyTypeDistributionData = safeJson('bodyTypeDistributionData');
-    const filterBreakdownMetricCtx = document.getElementById('filterBreakdownMetricChart');
-    if (filterBreakdownMetricCtx && Array.isArray(bodyTypeDistributionData) && bodyTypeDistributionData.length) {
-        new Chart(filterBreakdownMetricCtx, {
-            type: 'bar',
-            data: {
-                labels: bodyTypeDistributionData.map(item => item.label),
-                datasets: [{
-                    label: 'Listings',
-                    data: bodyTypeDistributionData.map(item => item.value),
-                    backgroundColor: ['#0d6efd', '#198754', '#fd7e14', '#dc3545', '#6f42c1', '#20c997']
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: { ticks: { maxTicksLimit: 6, autoSkip: true } },
-                    y: compactAxis
-                }
-            }
-        });
-    }
-
-    const categoryDistributionData = safeJson('categoryDistributionData');
-    const categoryMetricCtx = document.getElementById('categoryMetricChart');
-    if (categoryMetricCtx && Array.isArray(categoryDistributionData) && categoryDistributionData.length) {
-        new Chart(categoryMetricCtx, {
-            type: 'pie',
-            data: {
-                labels: categoryDistributionData.map(item => item.label),
-                datasets: [{
-                    data: categoryDistributionData.map(item => item.value),
-                    backgroundColor: ['#0d6efd', '#198754', '#fd7e14', '#6f42c1']
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { boxWidth: 12, font: { size: 11 } }
-                    }
-                }
-            }
-        });
-    }
-
-    const fuelDistributionData = safeJson('fuelDistributionData');
-    const fuelMetricCtx = document.getElementById('fuelMetricChart');
-    if (fuelMetricCtx && Array.isArray(fuelDistributionData) && fuelDistributionData.length) {
-        new Chart(fuelMetricCtx, {
-            type: 'doughnut',
-            data: {
-                labels: fuelDistributionData.map(item => item.label),
-                datasets: [{
-                    data: fuelDistributionData.map(item => item.value),
-                    backgroundColor: ['#0d6efd', '#198754', '#fd7e14', '#6f42c1']
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { boxWidth: 12, font: { size: 11 } }
-                    }
-                }
-            }
-        });
-    }
-
-    const topVehicleViewsData = safeJson('topVehicleViewsData');
-    const topVehicleMetricCtx = document.getElementById('topVehicleMetricChart');
-    if (topVehicleMetricCtx && Array.isArray(topVehicleViewsData) && topVehicleViewsData.length) {
-        new Chart(topVehicleMetricCtx, {
-            type: 'bar',
-            data: {
-                labels: topVehicleViewsData.map(item => item.label),
-                datasets: [{
-                    label: 'Views',
-                    data: topVehicleViewsData.map(item => item.value),
-                    backgroundColor: ['#0d6efd', '#198754', '#fd7e14', '#dc3545', '#6f42c1']
-                }]
-            },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: {
-                        beginAtZero: true,
-                        ticks: {
-                            maxTicksLimit: 5,
-                            callback: function(value) {
-                                return value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value;
-                            }
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    const funnelStageCountsData = safeJson('funnelStageCountsData');
-    const leadFunnelCtx = document.getElementById('leadFunnelChart');
-    if (leadFunnelCtx && Array.isArray(funnelStageCountsData) && funnelStageCountsData.length) {
-        new Chart(leadFunnelCtx, {
-            type: 'bar',
-            data: {
-                labels: funnelStageCountsData.map(item => item.label),
-                datasets: [{
-                    label: 'Counts',
-                    data: funnelStageCountsData.map(item => item.value),
-                    backgroundColor: ['#0d6efd', '#198754', '#fd7e14', '#6f42c1'],
-                    borderRadius: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { ticks: { maxTicksLimit: 6, autoSkip: true } },
-                    y: compactAxis
-                }
-            }
-        });
-    }
-
-    const leadSourcesData = safeJson('leadSourcesData');
-    const leadMetricCtx = document.getElementById('leadMetricChart');
-    if (leadMetricCtx && Array.isArray(leadSourcesData) && leadSourcesData.length) {
-        new Chart(leadMetricCtx, {
-            type: 'pie',
-            data: {
-                labels: leadSourcesData.map(item => item.label),
-                datasets: [{
-                    data: leadSourcesData.map(item => item.value),
-                    backgroundColor: ['#0d6efd', '#198754', '#fd7e14', '#dc3545', '#6f42c1']
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { boxWidth: 12, font: { size: 11 } }
-                    }
-                }
-            }
-        });
-    }
-</script>
 {% endblock %}
